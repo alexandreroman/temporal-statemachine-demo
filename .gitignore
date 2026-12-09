@@ -33,3 +33,11 @@ build/
 
 ### Superlite (specs, plans, run state: never committed) ###
 .superlite/
+
+### Per-worktree port overrides (written by scripts/casper-setup.sh) ###
+compose.override.yaml
+/config/
+
+### Local environment ###
+.env
+.env.local

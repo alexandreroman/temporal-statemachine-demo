@@ -1,4 +1,4 @@
-# booking-taxi-ride-workshop
+# Booking Taxi Ride Workshop
 
 A Temporal workshop built around a taxi ride booking. A Spring Boot worker
 runs one durable workflow per booking, and a small web UI starts, lists,
@@ -29,20 +29,21 @@ under 10 minutes, what Temporal changes.
 ## Prerequisites
 
 - JDK 25. The Maven Wrapper (`./mvnw`) downloads Maven.
-- [Temporal CLI](https://docs.temporal.io/cli) for the local dev server
-  (`brew install temporal` on macOS).
+- Docker with Compose (or Podman with a Compose provider) for the
+  Temporal dev server.
 - `make`.
 
-Run `./mvnw install` once while online: it downloads every dependency and
-Maven plugin the `make` targets need. After that everything runs offline:
-the UI assets come from WebJars, with no CDN and no Node.js.
+Run `./mvnw install` and `make infra-up` once while online: they download
+every dependency, Maven plugin and the Temporal image the `make` targets
+need. After that everything runs offline: the UI assets come from
+WebJars, with no CDN and no Node.js.
 
 ## Getting Started
 
-Run each command in its own terminal:
+Start Temporal, then run each app in its own terminal:
 
 ```bash
-make dev-server   # Temporal dev server, UI on http://localhost:8233
+make infra-up     # Temporal dev server (Compose), UI on http://localhost:8233
 make worker       # booking worker
 make frontend     # booking UI on http://localhost:8080
 ```
@@ -50,17 +51,20 @@ make frontend     # booking UI on http://localhost:8080
 Open <http://localhost:8080>, click **New booking**, pick a preset and
 submit.
 
-`make dev` starts all three in one terminal. For the demo, prefer separate
-terminals, because step 4 stops the worker on its own.
+`make dev` starts Temporal, then both apps in one terminal. For the demo,
+prefer separate terminals, because step 4 stops the worker on its own.
+`make infra-down` removes the Temporal container and every booking with
+it (the dev server keeps its data in memory).
 
 ## Usage
 
 | Command           | What it does                                         |
 | ----------------- | ---------------------------------------------------- |
-| `make dev-server` | Dev server with the `BookingStatus` search attribute |
+| `make infra-up`   | Starts Temporal with the `BookingStatus` attribute   |
 | `make worker`     | Runs the worker (Ctrl+C stops it mid-demo)           |
 | `make frontend`   | Runs the UI on port 8080 (`PORT` overrides it)       |
-| `make dev`        | Dev server, worker and frontend together             |
+| `make dev`        | Temporal, worker and frontend together               |
+| `make infra-down` | Removes the Temporal container (wipes every booking) |
 | `make test`       | Runs the tests; no Temporal server needed            |
 | `make build`      | Builds the worker and frontend jars                  |
 
@@ -109,10 +113,11 @@ terminals, because step 4 stops the worker on its own.
 current workflow code. If a code change would make running bookings
 replay differently (non-determinism), the test fails before the change
 ships. To refresh the history after an intended change, run a happy-path
-booking against the dev server, then:
+booking against the dev server, then export its history:
 
 ```bash
-temporal workflow show --workflow-id booking-<id> --output json \
+docker compose exec temporal temporal workflow show \
+  --workflow-id booking-<id> --output json \
   > booking-worker/src/test/resources/histories/happy-path.json
 ```
 
@@ -156,6 +161,26 @@ The frontend's HTTP port comes from `PORT` (default `8080`).
 
 The frontend's Temporal UI link then points to `https://cloud.temporal.io`
 (override with `TEMPORAL_UI_BASE_URL`).
+
+### Parallel workspaces (Casper)
+
+The repository ships a `.casper.json` for
+[Casper](https://github.com/alexandreroman/casper) workspaces. Each
+worktree workspace gets its own port band from `CASPER_PORT`, so several
+copies of the workshop run side by side:
+
+| Port              | Service         |
+| ----------------- | --------------- |
+| `CASPER_PORT`     | Booking UI      |
+| `CASPER_PORT + 1` | Temporal Web UI |
+| `CASPER_PORT + 2` | Temporal gRPC   |
+
+The `setup` hook (`scripts/casper-setup.sh`) writes two git-ignored
+files: `compose.override.yaml` remaps the Temporal container's host ports,
+and `config/application.yaml` points both apps, and the "Open in Temporal
+UI" link, at them. `make dev` publishes the workspace's addresses to the
+Casper info panel, and the `teardown` hook runs `make infra-down`. The
+primary checkout keeps the default ports.
 
 ## Architecture
 

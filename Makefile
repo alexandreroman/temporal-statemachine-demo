@@ -13,7 +13,7 @@ endif
 # Local overrides, loaded only for dev/test targets so that
 # deploy/release targets see the canonical .env values only.
 # Sequential include means later assignments win.
-DEV_TARGETS := dev test check dev-server worker frontend
+DEV_TARGETS := dev test check infra-up infra-down worker frontend
 GOALS := $(or $(MAKECMDGOALS),$(.DEFAULT_GOAL))
 ifneq (,$(filter $(DEV_TARGETS),$(GOALS)))
 ifneq (,$(wildcard .env.local))
@@ -23,32 +23,42 @@ endif
 endif
 
 MVNW := ./mvnw
+COMPOSE ?= docker compose
 # Spring profiles for the worker and the frontend (e.g. `make worker PROFILES=cloud`).
 PROFILES ?=
-RUN_ARGS := $(if $(PROFILES),-Dspring-boot.run.profiles=$(PROFILES))
+# Both apps run from the repository root, so a Casper worktree's generated
+# config/application.yaml (remapped ports) overrides their classpath config.
+RUN_ARGS := -Dspring-boot.run.workingDirectory=$(CURDIR) $(if $(PROFILES),-Dspring-boot.run.profiles=$(PROFILES))
+
+##@ Infra
+
+.PHONY: infra-up
+infra-up: ## Start the Temporal dev server (Compose) and wait until it is healthy
+	$(COMPOSE) up -d --wait temporal
+
+.PHONY: infra-down
+infra-down: ## Stop and remove the Temporal dev server (wipes every booking)
+	$(COMPOSE) down
+	@scripts/casper-info.sh clear
 
 ##@ Demo
-
-.PHONY: dev-server
-dev-server: ## Start the Temporal dev server (gRPC :7233, UI :8233)
-	temporal server start-dev --search-attribute BookingStatus=Keyword
 
 .PHONY: worker
 worker: install-api ## Run the booking worker (Ctrl+C to stop it mid-demo)
 	$(MVNW) -q -pl booking-worker spring-boot:run $(RUN_ARGS)
 
 .PHONY: frontend
-frontend: install-api ## Run the frontend on http://localhost:8080
+frontend: install-api ## Run the booking UI (http://localhost:8080 by default)
 	$(MVNW) -q -pl booking-frontend spring-boot:run $(RUN_ARGS)
 
 ##@ Develop
 
 .PHONY: dev
-dev: install-api ## Run dev server, worker and frontend together (DevTools restart)
+dev: infra-up install-api ## Start Temporal, then run worker and frontend (DevTools restart)
+	@scripts/casper-info.sh publish
 	# Trap reaps the whole process group (kill 0) on exit or signal, so no
 	# orphaned processes survive Ctrl-C or a child crash.
 	@trap 'kill 0' EXIT INT TERM; \
-		( temporal server start-dev --search-attribute BookingStatus=Keyword; kill 0 ) & \
 		( $(MVNW) -q -pl booking-worker spring-boot:run $(RUN_ARGS); kill 0 ) & \
 		( $(MVNW) -q -pl booking-frontend spring-boot:run $(RUN_ARGS); kill 0 ) & \
 		wait

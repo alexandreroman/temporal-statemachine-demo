@@ -1,4 +1,4 @@
-# booking-taxi-ride-workshop
+# Booking Taxi Ride Workshop
 
 Taxi Booking demo showing how Temporal replaces a hand-rolled booking
 state machine: a Spring Boot worker runs the booking workflow, a Spring
@@ -17,11 +17,16 @@ See [README.md](README.md) for full documentation.
 
 ```bash
 make test         # all tests, no Temporal server needed
-make dev-server   # Temporal dev server with the BookingStatus attribute
+make infra-up     # Temporal dev server (Docker Compose)
 make worker       # booking worker
 make frontend     # UI on http://localhost:8080
-make dev          # dev server + worker + frontend together
+make dev          # Temporal + worker + frontend together
+make infra-down   # remove Temporal (wipes every booking)
 ```
+
+In a Casper worktree, `scripts/casper-setup.sh` writes
+`compose.override.yaml` and `config/application.yaml` to remap the
+host ports off `CASPER_PORT`; see README.md.
 
 ## Modules
 
