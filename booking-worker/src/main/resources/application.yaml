@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: booking-worker
+  main:
+    # The worker only polls Temporal: no HTTP port to open.
+    web-application-type: none
+  temporal:
+    connection:
+      target: 127.0.0.1:7233
+    namespace: default
+    # Registers every @WorkflowImpl and @ActivityImpl found here on the task queue named in the annotation.
+    workers-auto-discovery:
+      packages:
+        - io.temporal.workshops.booking.taxiride.worker
+
+booking:
+  retry:
+    # Longest wait between two activity attempts (exponential backoff from 1s).
+    max-interval: 5s
+
+logging:
+  level:
+    # BookingActivitiesImpl already logs each failed attempt and the UI shows attempts: skip the SDK's stack traces.
+    io.temporal.internal.activity: ERROR
+  pattern:
+    # Short layout for a projected terminal; %kvp prints the structured key-values logged by the activities.
+    console: "%clr(%d{HH:mm:ss.SSS}){faint} %clr(%5p) %clr(%-40.40logger{39}){cyan} %clr(:){faint} %m %kvp%n%wEx"
