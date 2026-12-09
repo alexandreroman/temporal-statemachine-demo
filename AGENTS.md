@@ -10,8 +10,27 @@ See [README.md](README.md) for full documentation.
 
 - Java, Maven multi-module build
 - Spring Boot with `io.temporal:temporal-spring-boot-starter`
-- Thymeleaf + htmx (WebJars, served locally — no Node/npm)
+- Thymeleaf + Alpine.js + Pure.css (WebJars, served locally — no Node/npm)
 - JUnit 5 with Temporal's `TestWorkflowEnvironment`
+
+## Build & run
+
+```bash
+make test         # all tests, no Temporal server needed
+make dev-server   # Temporal dev server with the BookingStatus attribute
+make worker       # booking worker
+make frontend     # UI on http://localhost:8080
+make dev          # dev server + worker + frontend together
+```
+
+## Modules
+
+- `booking-api` — shared contract (workflow interface, records,
+  constants); plain jar, no Spring.
+- `booking-worker` — Spring Boot app running the Temporal Worker:
+  workflow, fake activities with failure injection, tests.
+- `booking-frontend` — Spring Boot web app, Temporal client only:
+  starts, lists, queries and updates bookings.
 
 ## Agents
 
@@ -58,3 +77,10 @@ not shared with the team.
 - Follow standard Markdown conventions: blank line
   before and after headings, blank line before and
   after lists, fenced code blocks with a language tag
+- Every business rule lives in `BookingWorkflowImpl` and its
+  transition table; the frontend never decides what is allowed.
+- Workflow code stays deterministic: time from
+  `Workflow.currentTimeMillis()`, waiting with `Workflow.await`,
+  I/O only in activities.
+- Comments explain the *why* for readers discovering Temporal.
+- Design specs and plans live in `.superlite/`, never committed.
