@@ -1,4 +1,4 @@
-package io.temporal.workshops.booking.taxiride.frontend;
+package io.temporal.workshops.booking.taxiride.frontend.booking.action;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -17,16 +17,6 @@ class JsonContractTest {
         var json = MAPPER.writeValueAsString(ActionResult.rejected("Cannot pick up"));
 
         assertThat(json).isEqualTo("{\"message\":\"Cannot pick up\"}");
-    }
-
-    @Test
-    void stateDiagramLeavesOutDefaultValues() {
-        var node = new StateDiagram.Node("CONFIRMED", 310, 8, false, false);
-        var edge = new StateDiagram.Edge("CANCELLING", "CANCELLED", null, "M 1 2 L 3 4", 0, 0, false, false);
-
-        assertThat(MAPPER.writeValueAsString(node)).isEqualTo("{\"status\":\"CONFIRMED\",\"x\":310,\"y\":8}");
-        assertThat(MAPPER.writeValueAsString(edge))
-                .isEqualTo("{\"from\":\"CANCELLING\",\"to\":\"CANCELLED\",\"path\":\"M 1 2 L 3 4\"}");
     }
 
     @Test

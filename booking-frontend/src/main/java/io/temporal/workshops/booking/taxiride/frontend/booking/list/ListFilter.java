@@ -1,4 +1,4 @@
-package io.temporal.workshops.booking.taxiride.frontend;
+package io.temporal.workshops.booking.taxiride.frontend.booking.list;
 
 /** Filters offered by the booking list; each one adds a clause to the visibility query. */
 enum ListFilter {

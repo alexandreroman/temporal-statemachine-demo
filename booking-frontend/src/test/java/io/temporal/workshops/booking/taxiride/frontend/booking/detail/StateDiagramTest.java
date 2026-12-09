@@ -1,4 +1,4 @@
-package io.temporal.workshops.booking.taxiride.frontend;
+package io.temporal.workshops.booking.taxiride.frontend.booking.detail;
 
 import static io.temporal.workshops.booking.taxiride.api.BookingAction.ASSIGN_DRIVER;
 import static io.temporal.workshops.booking.taxiride.api.BookingAction.CANCEL;

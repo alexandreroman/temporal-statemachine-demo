@@ -13,7 +13,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param listLimit         maximum number of bookings shown in the list
  */
 @ConfigurationProperties("booking.frontend")
-record FrontendProperties(
+public record FrontendProperties(
         String temporalUiBaseUrl,
         Duration stuckAfter,
         int listLimit) {
