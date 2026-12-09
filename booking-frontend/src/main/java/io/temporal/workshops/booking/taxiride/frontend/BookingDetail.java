@@ -17,6 +17,8 @@ import io.temporal.workshops.booking.taxiride.api.BookingView;
  * @param viewError         why the Query failed, {@code null} when it succeeded
  * @param driverDeadline    latest time to assign a driver, {@code null} when the Query failed
  * @param temporalUiUrl     link to this workflow in the Temporal UI
+ * @param stateDiagram      the workflow's state machine laid out for drawing, {@code null} when the Query failed or
+ *                          returned no state machine
  */
 @JsonInclude(JsonInclude.Include.NON_DEFAULT)
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -26,5 +28,6 @@ record BookingDetail(
         BookingView view,
         String viewError,
         Instant driverDeadline,
-        String temporalUiUrl) {
+        String temporalUiUrl,
+        StateDiagram stateDiagram) {
 }

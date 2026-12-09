@@ -20,6 +20,16 @@ class JsonContractTest {
     }
 
     @Test
+    void stateDiagramLeavesOutDefaultValues() {
+        var node = new StateDiagram.Node("CONFIRMED", 310, 8, false, false);
+        var edge = new StateDiagram.Edge("CANCELLING", "CANCELLED", null, "M 1 2 L 3 4", 0, 0, false, false);
+
+        assertThat(MAPPER.writeValueAsString(node)).isEqualTo("{\"status\":\"CONFIRMED\",\"x\":310,\"y\":8}");
+        assertThat(MAPPER.writeValueAsString(edge))
+                .isEqualTo("{\"from\":\"CANCELLING\",\"to\":\"CANCELLED\",\"path\":\"M 1 2 L 3 4\"}");
+    }
+
+    @Test
     void actionRequestIgnoresUnknownFields() {
         var request = MAPPER.readValue("{\"driverId\":\"driver-42\",\"priority\":\"HIGH\"}", ActionRequest.class);
 

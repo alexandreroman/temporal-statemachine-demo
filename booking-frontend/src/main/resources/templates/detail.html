@@ -35,6 +35,24 @@
         <div><span class="label">Driver</span> <span class="mono" x-text="view?.driverId ?? '—'"></span></div>
     </section>
 
+    <!-- Drawn from the workflow's own transition table, sent by the view() Query: the page knows no state and no
+         transition, so a change to the table in the workflow shows up here without touching the frontend. -->
+    <section class="panel" x-show="detail?.stateDiagram" x-cloak>
+        <h2>State machine</h2>
+        <!-- x-for cannot run inside <svg> (its <template> becomes an SVG element with no content), so
+             stateDiagramSvg() builds the markup. HTML lowercases attribute names: .camel restores viewBox. -->
+        <svg class="state-diagram" role="img" aria-label="Booking state machine"
+             :view-box.camel="stateDiagramViewBox()" x-html="stateDiagramSvg()"></svg>
+        <ul class="state-legend">
+            <li><span class="legend-line"></span> Operator action, sent as an Update</li>
+            <li><span class="legend-line legend-workflow"></span> Taken by the workflow itself: activities or
+                compensations done</li>
+            <li><span class="legend-line legend-taken"></span> Path taken by this booking</li>
+            <li><span class="legend-line legend-available"></span> Available now</li>
+            <li><span class="legend-current"></span> Current state</li>
+        </ul>
+    </section>
+
     <!-- All four buttons stay enabled on purpose: the workflow decides, not the page. The ones listed in the
          view's availableActions are highlighted; any other one is rejected by the workflow's Update validator. -->
     <section class="panel">
@@ -137,6 +155,59 @@
 </main>
 
 <script>
+    // The SVG markup is built as text, so every value from the server is escaped before it goes in.
+    function escapeXml(value) {
+        return String(value)
+            .replaceAll('&', '&amp;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('>', '&gt;')
+            .replaceAll('"', '&quot;')
+            .replaceAll("'", '&#39;');
+    }
+
+    function arrowMarker(id) {
+        return `<marker id="${id}" class="${id}" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse"`
+            + ` markerWidth="10" markerHeight="10" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z"/></marker>`;
+    }
+
+    // The JSON leaves out default values (false, 0, null, empty lists): a missing field counts as its default.
+    function stateNodeSvg(node, width, height) {
+        const x = node.x ?? 0;
+        const y = node.y ?? 0;
+        const classes = ['sm-node'];
+        if (node.visited) {
+            // The badge class only sets --status-color, which the visited box uses as its fill.
+            classes.push('sm-visited', 'badge-' + node.status);
+        }
+        if (node.current) {
+            classes.push('sm-current');
+        }
+        return `<g class="${escapeXml(classes.join(' '))}">`
+            + `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="8"/>`
+            + `<text x="${x + width / 2}" y="${y + height / 2}">${escapeXml(node.status ?? '')}</text>`
+            + `</g>`;
+    }
+
+    function stateEdgeSvg(edge) {
+        const classes = ['sm-edge'];
+        if (!edge.action) {
+            classes.push('sm-workflow');
+        }
+        if (edge.taken) {
+            classes.push('sm-taken');
+        }
+        if (edge.available) {
+            classes.push('sm-available');
+        }
+        return `<path class="${classes.join(' ')}" d="${escapeXml(edge.path ?? '')}"/>`;
+    }
+
+    function stateLabelSvg(edge) {
+        const x = edge.labelX ?? 0;
+        const y = edge.labelY ?? 0;
+        return `<text class="sm-label" x="${x}" y="${y}">${escapeXml(edge.action ?? '')}</text>`;
+    }
+
     function bookingDetail() {
         return {
             bookingId: '',
@@ -172,6 +243,33 @@
                 } finally {
                     setTimeout(() => this.refresh(), 1000);
                 }
+            },
+
+            stateDiagramViewBox() {
+                const diagram = this.detail?.stateDiagram;
+                return diagram ? `0 0 ${diagram.width ?? 0} ${diagram.height ?? 0}` : false;
+            },
+
+            // Arrows first, then boxes, then labels, so a label is never hidden. Highlighted arrows come last
+            // among the arrows: where two arrows overlap, the taken or available one stays visible.
+            stateDiagramSvg() {
+                const diagram = this.detail?.stateDiagram;
+                if (!diagram) {
+                    return '';
+                }
+                const allEdges = diagram.edges ?? [];
+                const edges = [
+                    ...allEdges.filter(edge => !edge.taken && !edge.available),
+                    ...allEdges.filter(edge => edge.taken && !edge.available),
+                    ...allEdges.filter(edge => edge.available),
+                ];
+                const nodeWidth = diagram.nodeWidth ?? 0;
+                const nodeHeight = diagram.nodeHeight ?? 0;
+                const markers = ['sm-arrow', 'sm-arrow-taken', 'sm-arrow-available'].map(arrowMarker);
+                return '<defs>' + markers.join('') + '</defs>'
+                    + edges.map(stateEdgeSvg).join('')
+                    + (diagram.nodes ?? []).map(node => stateNodeSvg(node, nodeWidth, nodeHeight)).join('')
+                    + edges.filter(edge => edge.action).map(stateLabelSvg).join('');
             },
 
             isAvailable(action) {

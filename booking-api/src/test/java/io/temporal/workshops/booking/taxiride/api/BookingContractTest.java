@@ -42,7 +42,11 @@ class BookingContractTest {
                 List.of(new Transition(null, BookingStatus.REQUESTED, PICKUP_TIME, "Booking requested")),
                 List.of(),
                 null,
-                List.of(BookingAction.ASSIGN_DRIVER, BookingAction.CANCEL));
+                List.of(BookingAction.ASSIGN_DRIVER, BookingAction.CANCEL),
+                List.of(
+                        new AllowedTransition(BookingStatus.REQUESTED, BookingStatus.CONFIRMED, null),
+                        new AllowedTransition(
+                                BookingStatus.CONFIRMED, BookingStatus.CANCELLING, BookingAction.CANCEL)));
 
         assertEquals(view, roundTrip(converter, view, BookingView.class));
     }
@@ -57,18 +61,34 @@ class BookingContractTest {
                 List.of(new Transition(null, BookingStatus.REQUESTED, PICKUP_TIME, "Booking requested")),
                 List.of(),
                 null,
+                List.of(),
                 List.of());
 
         var payload = converter.toPayload(view).orElseThrow();
         var json = payload.getData().toStringUtf8();
 
         var omittedKeys = List.of(
-                "driverId", "failureReason", "compensations", "availableActions",
+                "driverId", "failureReason", "compensations", "availableActions", "stateMachine",
                 "supplierRejects", "paymentTransientFailures", "from");
         for (var key : omittedKeys) {
             assertFalse(json.contains("\"" + key + "\""), key + " should be left out of " + json);
         }
-        assertEquals(view, converter.fromPayload(payload, BookingView.class, BookingView.class));
+        // An omitted state machine comes back as an empty list, like the other lists.
+        var readBack = converter.fromPayload(payload, BookingView.class, BookingView.class);
+        assertEquals(view, readBack);
+        assertEquals(List.of(), readBack.stateMachine());
+    }
+
+    @Test
+    void transitionMadeByTheWorkflowLeavesOutItsAction() {
+        var converter = DefaultDataConverter.newDefaultInstance();
+        var transition = new AllowedTransition(BookingStatus.CANCELLING, BookingStatus.CANCELLED, null);
+
+        var payload = converter.toPayload(transition).orElseThrow();
+        var json = payload.getData().toStringUtf8();
+
+        assertFalse(json.contains("\"action\""), "action should be left out of " + json);
+        assertEquals(transition, converter.fromPayload(payload, AllowedTransition.class, AllowedTransition.class));
     }
 
     @Test

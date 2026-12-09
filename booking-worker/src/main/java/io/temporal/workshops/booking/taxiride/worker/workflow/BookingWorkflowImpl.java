@@ -114,7 +114,11 @@ public class BookingWorkflowImpl implements BookingWorkflow {
                 List.copyOf(timeline),
                 List.copyOf(compensations),
                 failureReason,
-                BookingTransitions.availableActions(status));
+                BookingTransitions.availableActions(status),
+                // A read-only constant: a Query is never recorded in the history, so this has no effect on
+                // determinism. Whichever worker answers the Query describes its own table; with Worker Versioning,
+                // a booking pinned to an older build is queried on that build and describes the table it runs.
+                BookingTransitions.allTransitions());
     }
 
     // Validators run before an Update is written to the history. When one throws, the caller receives the message

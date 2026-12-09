@@ -16,6 +16,8 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  * @param compensations    names of the compensations that ran, in execution order
  * @param failureReason    why the booking was cancelled, {@code null} otherwise
  * @param availableActions actions accepted in the current status
+ * @param stateMachine     every transition the workflow allows: its own table, sent with each booking so the UI can
+ *                         draw the state machine without knowing any rule
  */
 @JsonInclude(JsonInclude.Include.NON_DEFAULT)
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -26,12 +28,14 @@ public record BookingView(
         List<Transition> timeline,
         List<String> compensations,
         String failureReason,
-        List<BookingAction> availableActions) {
+        List<BookingAction> availableActions,
+        List<AllowedTransition> stateMachine) {
     // NON_DEFAULT leaves empty lists out of the payload, so Jackson rebuilds them as null: turn them back into
     // empty lists so a view is equal to itself after a trip through Temporal.
     public BookingView {
         timeline = timeline == null ? List.of() : timeline;
         compensations = compensations == null ? List.of() : compensations;
         availableActions = availableActions == null ? List.of() : availableActions;
+        stateMachine = stateMachine == null ? List.of() : stateMachine;
     }
 }
