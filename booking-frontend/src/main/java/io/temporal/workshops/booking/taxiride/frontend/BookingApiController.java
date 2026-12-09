@@ -18,7 +18,14 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** JSON endpoints polled by the Alpine.js components of the pages. */
+/**
+ * JSON endpoints polled by the Alpine.js components of the pages.
+ *
+ * <p>The records exchanged here use the same Jackson annotations as the Temporal payloads of booking-api:
+ * {@code NON_DEFAULT} leaves out {@code null}, {@code false}, {@code 0} and empty values, so the pages treat a
+ * missing field as its default (an empty list, {@code false}...), and {@code ignoreUnknown} lets a request carry
+ * fields this version does not know yet.
+ */
 @RestController
 @RequestMapping(path = "/api/bookings", produces = MediaType.APPLICATION_JSON_VALUE)
 class BookingApiController {

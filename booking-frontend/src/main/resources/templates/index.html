@@ -106,7 +106,7 @@
                     // Ignore an answer for a filter that was changed while the request was in flight.
                     if (url === this.url()) {
                         this.query = body.query;
-                        this.bookings = body.bookings;
+                        this.bookings = body.bookings ?? [];
                         this.loaded = true;
                         this.error = null;
                     }

@@ -1,5 +1,7 @@
 package io.temporal.workshops.booking.taxiride.frontend;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import io.temporal.workshops.booking.taxiride.api.BookingStatus;
 
 /**
@@ -9,6 +11,8 @@ import io.temporal.workshops.booking.taxiride.api.BookingStatus;
  * @param message the new status, or the workflow's rejection message
  * @param status  status returned by the Update, {@code null} when rejected
  */
+@JsonInclude(JsonInclude.Include.NON_DEFAULT)
+@JsonIgnoreProperties(ignoreUnknown = true)
 record ActionResult(boolean ok, String message, BookingStatus status) {
     static ActionResult accepted(BookingStatus status) {
         return new ActionResult(true, "Booking is now " + status, status);

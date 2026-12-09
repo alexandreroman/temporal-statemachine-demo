@@ -2,6 +2,8 @@ package io.temporal.workshops.booking.taxiride.frontend;
 
 import java.time.Instant;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import io.temporal.workshops.booking.taxiride.api.BookingStatus;
 
 /**
@@ -10,6 +12,8 @@ import io.temporal.workshops.booking.taxiride.api.BookingStatus;
  * @param bookingStatus   value of the {@code BookingStatus} search attribute, {@code null} until the workflow sets it
  * @param executionStatus Temporal execution status, e.g. {@code Running} or {@code Completed}
  */
+@JsonInclude(JsonInclude.Include.NON_DEFAULT)
+@JsonIgnoreProperties(ignoreUnknown = true)
 record BookingSummary(
         String bookingId,
         String customerName,

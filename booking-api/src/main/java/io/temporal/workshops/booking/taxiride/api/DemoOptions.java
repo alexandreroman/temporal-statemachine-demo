@@ -2,6 +2,9 @@ package io.temporal.workshops.booking.taxiride.api;
 
 import java.time.Duration;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 /**
  * Failure injection for the live demo, carried in the request so every booking can show a different scenario.
  *
@@ -9,6 +12,8 @@ import java.time.Duration;
  * @param paymentTransientFailures how many payment attempts fail before one succeeds (retried by Temporal)
  * @param activityLatency          simulated duration of each activity; {@code null} means the default
  */
+@JsonInclude(JsonInclude.Include.NON_DEFAULT)
+@JsonIgnoreProperties(ignoreUnknown = true)
 public record DemoOptions(boolean supplierRejects, int paymentTransientFailures, Duration activityLatency) {
     private static final Duration DEFAULT_ACTIVITY_LATENCY = Duration.ofMillis(500);
 

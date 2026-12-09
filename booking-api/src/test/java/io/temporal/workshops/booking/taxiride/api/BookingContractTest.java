@@ -1,11 +1,14 @@
 package io.temporal.workshops.booking.taxiride.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 
+import com.google.protobuf.ByteString;
 import io.temporal.common.converter.DataConverter;
 import io.temporal.common.converter.DefaultDataConverter;
 import org.junit.jupiter.api.Test;
@@ -42,6 +45,48 @@ class BookingContractTest {
                 List.of(BookingAction.ASSIGN_DRIVER, BookingAction.CANCEL));
 
         assertEquals(view, roundTrip(converter, view, BookingView.class));
+    }
+
+    @Test
+    void defaultValuesAreLeftOutOfThePayload() {
+        var converter = DefaultDataConverter.newDefaultInstance();
+        var view = new BookingView(
+                newRequest(DemoOptions.defaults()),
+                BookingStatus.REQUESTED,
+                null,
+                List.of(new Transition(null, BookingStatus.REQUESTED, PICKUP_TIME, "Booking requested")),
+                List.of(),
+                null,
+                List.of());
+
+        var payload = converter.toPayload(view).orElseThrow();
+        var json = payload.getData().toStringUtf8();
+
+        var omittedKeys = List.of(
+                "driverId", "failureReason", "compensations", "availableActions",
+                "supplierRejects", "paymentTransientFailures", "from");
+        for (var key : omittedKeys) {
+            assertFalse(json.contains("\"" + key + "\""), key + " should be left out of " + json);
+        }
+        assertEquals(view, converter.fromPayload(payload, BookingView.class, BookingView.class));
+    }
+
+    @Test
+    void unknownFieldsAreIgnored() {
+        var converter = DefaultDataConverter.newDefaultInstance();
+        var request = newRequest(new DemoOptions(true, 3, Duration.ofSeconds(2)));
+        var payload = converter.toPayload(request).orElseThrow();
+
+        // Simulates a payload written by a newer version of the contract, with fields this version does not know,
+        // both at the top level and inside the nested demo options.
+        var newerJson = payload.getData().toStringUtf8()
+                .replaceFirst("\\{", "{\"vehicleType\":\"VAN\",")
+                .replace("\"demo\":{", "\"demo\":{\"weatherDelay\":true,");
+        assertTrue(newerJson.contains("vehicleType") && newerJson.contains("weatherDelay"), newerJson);
+        // Same metadata (encoding json/plain), new data: the converter reads it like any payload from history.
+        var newerPayload = payload.toBuilder().setData(ByteString.copyFromUtf8(newerJson)).build();
+
+        assertEquals(request, converter.fromPayload(newerPayload, BookingRequest.class, BookingRequest.class));
     }
 
     private static BookingRequest newRequest(DemoOptions demo) {
