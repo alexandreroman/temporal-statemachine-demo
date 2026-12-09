@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+    <!-- Also the header icon. A navy tile, so the white roof sign and wheel rims show on a light tab. -->
+    <rect width="32" height="32" rx="6" fill="#003b95"/>
+    <rect x="13.5" y="4.5" width="5" height="3" rx="0.8" fill="#fff"/>
+    <path d="M9 14 L11.5 8.5 H20.5 L23 14 Z" fill="#ffb700"/>
+    <rect x="3" y="13.5" width="26" height="8.5" rx="2.5" fill="#ffb700"/>
+    <path d="M11.2 14 L12.9 10.2 H15.4 V14 Z" fill="#003b95"/>
+    <path d="M16.6 14 V10.2 H19.1 L20.8 14 Z" fill="#003b95"/>
+    <circle cx="9.5" cy="22" r="3.3" fill="#00224f" stroke="#fff" stroke-width="1.6"/>
+    <circle cx="22.5" cy="22" r="3.3" fill="#00224f" stroke="#fff" stroke-width="1.6"/>
+</svg>

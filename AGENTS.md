@@ -10,7 +10,7 @@ See [README.md](README.md) for full documentation.
 
 - Java, Maven multi-module build
 - Spring Boot with `io.temporal:temporal-spring-boot-starter`
-- Thymeleaf + Alpine.js + Pure.css (WebJars, served locally — no Node/npm)
+- Thymeleaf + Alpine.js (WebJar) + plain CSS (served locally — no Node/npm)
 - JUnit 5 with Temporal's `TestWorkflowEnvironment`
 
 ## Build & run

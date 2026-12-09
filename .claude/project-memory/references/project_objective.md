@@ -18,7 +18,7 @@ customer cannot cancel or get refunded.
 **Why:** every feature exists to show, live, how Temporal addresses one of
 those pains.
 
-**How to apply:** prefer demo clarity over production completeness; keep the
-look neutral ("Taxi Booking demo") with no customer logo, brand name or brand
-colours; out of scope unless asked: ride sharing (`RideWorkflow`), Worker
-Versioning, authentication, persistence, Docker images, Kubernetes.
+**How to apply:** prefer demo clarity over production completeness; follow
+the UI style note for titles, branding and look; out of scope unless asked:
+ride sharing (`RideWorkflow`), Worker Versioning, authentication,
+persistence, Docker images, Kubernetes.

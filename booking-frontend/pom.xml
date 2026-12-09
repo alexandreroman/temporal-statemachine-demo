@@ -39,10 +39,6 @@
             <groupId>org.webjars.npm</groupId>
             <artifactId>alpinejs</artifactId>
         </dependency>
-        <dependency>
-            <groupId>org.webjars.npm</groupId>
-            <artifactId>purecss</artifactId>
-        </dependency>
         <!-- Lets templates reference webjar files without their version. -->
         <dependency>
             <groupId>org.webjars</groupId>

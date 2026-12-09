@@ -71,12 +71,13 @@ it (the dev server keeps its data in memory).
 ### Demo script
 
 1. **Happy path**: create a booking with the *Happy path* preset. Once it
-   is `CONFIRMED`, click *Assign driver*, *Pick up*, *Drop off*. Then click
-   *Open in Temporal UI* and walk through the event history.
+   is `CONFIRMED`, click *Assign driver* (a dialog asks for the driver ID;
+   submit it), then *Pick up*, *Drop off*. Then click *Open in Temporal
+   UI* and walk through the event history.
 2. **Enforced transitions**: create a new booking and click *Pick up*
-   first. A red toast says *Rejected by the workflow: Cannot pick up:
-   booking is CONFIRMED, expected DRIVER_ASSIGNED*. The history has no
-   trace of it.
+   first. An error toast says *Rejected by the workflow: Cannot pick up:
+   booking is CONFIRMED. Allowed now: ASSIGN_DRIVER, CANCEL.* The history
+   has no trace of it.
 3. **Retries instead of `booking_error`**: create a booking with the
    *Flaky payment* preset. The pending activity shows the attempt number
    climbing (2, 3, 4) with the last failure; attempt 4 succeeds and the
@@ -89,9 +90,10 @@ it (the dev server keeps its data in memory).
 5. **Timer and compensation**: create a booking with the *No driver*
    preset. About 10 s later the deadline fires: refund, supplier release,
    `CANCELLED`.
-6. **Customer cancel**: cancel a `DRIVER_ASSIGNED` booking. The Update
-   returns `CANCELLED` only after the compensations ran. Then try to
-   cancel a booking that is already picked up: rejected.
+6. **Customer cancel**: cancel a `DRIVER_ASSIGNED` booking (a dialog asks
+   for the cancellation reason; submit it). The Update returns `CANCELLED`
+   only after the compensations ran. Then try to cancel a booking that is
+   already picked up: rejected.
 7. **Find stuck bookings**: click *Create 10 random bookings*, wait two
    minutes, open the *Stuck* filter and read the visibility query it runs.
 
@@ -176,11 +178,11 @@ The frontend holds no business rule: it starts workflows, runs visibility
 queries, reads one booking with the `view()` Query and sends Updates. The
 transition table, the timer and the saga all live in the workflow.
 
-| Module             | Description                                           |
-| ------------------ | ----------------------------------------------------- |
-| `booking-api`      | Contract: workflow interface, records, constants      |
-| `booking-worker`   | Worker: `BookingWorkflow`, fake activities, tests     |
-| `booking-frontend` | Web app (Thymeleaf, Alpine.js, Pure.css), client only |
+| Module             | Description                                            |
+| ------------------ | ------------------------------------------------------ |
+| `booking-api`      | Contract: workflow interface, records, constants       |
+| `booking-worker`   | Worker: `BookingWorkflow`, fake activities, tests      |
+| `booking-frontend` | Web app (Thymeleaf, Alpine.js, plain CSS), client only |
 
 ## License
 

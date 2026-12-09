@@ -17,8 +17,9 @@ type: project
 - Stack: Java 25, Maven multi-module (`booking-api`, `booking-worker`,
   `booking-frontend`), Spring Boot 4 with `temporal-spring-boot-starter`.
   Approved extras: `spring-boot-devtools`, `webjars-locator-lite`.
-- UI: the simplest implementation possible — Thymeleaf, Alpine.js and
-  Pure.css via WebJars. No htmx. No database, no authentication, no
+- UI: the simplest implementation possible — Thymeleaf, Alpine.js via
+  WebJars, and one hand-written stylesheet (plain CSS, no CSS framework).
+  No htmx. No database, no authentication, no
   Node/npm toolchain.
 - The workflow design comes from the written brief alone: there is no
   `reference/BookingWorkflow.java` file.

@@ -4,59 +4,86 @@
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
 
-<main class="page" x-data="bookingList()" th:data-statuses="${#strings.arrayJoin(statuses, ',')}">
-    <div class="toolbar">
-        <h1>Bookings</h1>
-        <button type="button" class="pure-button" @click="createRandom()" :disabled="creating">
-            Create 10 random bookings
-        </button>
+<main x-data="bookingList()" th:data-statuses="${#strings.arrayJoin(statuses, ',')}">
+    <div class="hero">
+        <div class="container">
+            <h1>Bookings</h1>
+            <p class="lede">Every booking is a Temporal workflow. The list refreshes every 2 seconds.</p>
+        </div>
     </div>
 
-    <div class="filters">
-        <template x-for="option in filters" :key="option.label">
-            <button type="button" class="pure-button" :class="{ 'pure-button-active': option === selected }"
-                    @click="select(option)" x-text="option.label"></button>
-        </template>
+    <div class="container page-body">
+        <section class="control-box" aria-label="Filters and actions">
+            <div class="control-row">
+                <div class="chips" role="group" aria-label="Filter bookings">
+                    <template x-for="option in filters" :key="option.label">
+                        <button type="button" class="chip" :aria-pressed="option === selected"
+                                @click="select(option)" x-text="option.label"></button>
+                    </template>
+                </div>
+                <div class="page-actions">
+                    <button type="button" class="btn" @click="createRandom()" :disabled="creating">
+                        Create 10 random bookings
+                    </button>
+                    <a class="btn btn-primary" th:href="@{/bookings/new}">New booking</a>
+                </div>
+            </div>
+            <p class="query">Visibility query: <code x-text="query"></code></p>
+            <p class="note">
+                The list comes from Temporal visibility: the server answers even when no worker runs, but the data
+                is eventually consistent, so a status may lag behind by a moment.
+            </p>
+        </section>
+
+        <p class="banner banner-error" x-show="error" x-cloak>
+            <span x-text="error"></span> — the page keeps retrying.
+        </p>
+        <p class="banner banner-error" x-show="createError" x-text="createError" x-cloak></p>
+
+        <div class="card card-flush">
+            <!-- Under 760 px each row becomes a stacked card; data-label gives every cell its column name. -->
+            <div class="table-scroll">
+                <table class="table table-stack">
+                    <thead>
+                    <tr>
+                        <th>Booking</th>
+                        <th>Customer</th>
+                        <th>Pickup</th>
+                        <th>Booking status</th>
+                        <th>Execution</th>
+                        <th>Started</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <template x-for="booking in bookings" :key="booking.bookingId">
+                        <tr class="clickable" @click="open(booking)">
+                            <td data-label="Booking">
+                                <a class="mono" :href="detailUrl(booking)" x-text="booking.bookingId"></a>
+                            </td>
+                            <td data-label="Customer" x-text="booking.customerName ?? '—'"></td>
+                            <td data-label="Pickup" class="time" x-text="formatTime(booking.pickupTime)"></td>
+                            <td data-label="Booking status">
+                                <span class="badge" :class="'badge-' + booking.bookingStatus"
+                                      x-text="booking.bookingStatus ?? '—'"></span>
+                            </td>
+                            <td data-label="Execution" x-text="booking.executionStatus"></td>
+                            <td data-label="Started" class="time" x-text="formatTime(booking.startedAt)"></td>
+                        </tr>
+                    </template>
+                    <tr x-show="!loaded">
+                        <td colspan="6" class="empty">Loading bookings…</td>
+                    </tr>
+                    <tr x-show="loaded && bookings.length === 0" x-cloak>
+                        <td colspan="6" class="empty">
+                            No booking matches this filter.
+                            <a th:href="@{/bookings/new}">New booking</a>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
-
-    <p class="query">Visibility query: <code x-text="query"></code></p>
-    <p class="note">
-        The list comes from Temporal visibility: the server answers even when no worker runs, but the data is
-        eventually consistent, so a status may lag behind by a moment.
-    </p>
-    <p class="banner banner-error" x-show="error" x-text="error" x-cloak></p>
-    <p class="banner banner-error" x-show="createError" x-text="createError" x-cloak></p>
-
-    <table class="pure-table pure-table-horizontal bookings">
-        <thead>
-        <tr>
-            <th>Booking</th>
-            <th>Customer</th>
-            <th>Pickup</th>
-            <th>Booking status</th>
-            <th>Execution</th>
-            <th>Started</th>
-        </tr>
-        </thead>
-        <tbody>
-        <template x-for="booking in bookings" :key="booking.bookingId">
-            <tr class="clickable" @click="open(booking)">
-                <td><a class="mono" :href="detailUrl(booking)" x-text="booking.bookingId"></a></td>
-                <td x-text="booking.customerName ?? '—'"></td>
-                <td x-text="formatTime(booking.pickupTime)"></td>
-                <td>
-                    <span class="badge" :class="'badge-' + (booking.bookingStatus ?? 'NONE')"
-                          x-text="booking.bookingStatus ?? '—'"></span>
-                </td>
-                <td x-text="booking.executionStatus"></td>
-                <td x-text="formatTime(booking.startedAt)"></td>
-            </tr>
-        </template>
-        <tr x-show="loaded && bookings.length === 0" x-cloak>
-            <td colspan="6" class="empty">No booking matches this filter.</td>
-        </tr>
-        </tbody>
-    </table>
 </main>
 
 <script>
@@ -103,7 +130,8 @@
                     if (!response.ok) {
                         throw new Error(body.detail ?? response.statusText);
                     }
-                    // Ignore an answer for a filter that was changed while the request was in flight.
+                    // Ignore an answer, or a failure below, for a filter that was changed while the request was in
+                    // flight.
                     if (url === this.url()) {
                         this.query = body.query;
                         this.bookings = body.bookings ?? [];
@@ -111,7 +139,9 @@
                         this.error = null;
                     }
                 } catch (e) {
-                    this.error = 'Cannot load bookings: ' + e.message;
+                    if (url === this.url()) {
+                        this.error = 'Cannot load bookings: ' + e.message;
+                    }
                 } finally {
                     clearTimeout(this.timer);
                     this.timer = setTimeout(() => this.load(), 2000);
