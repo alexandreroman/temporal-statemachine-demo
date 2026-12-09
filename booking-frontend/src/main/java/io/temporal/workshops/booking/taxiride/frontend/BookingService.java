@@ -157,7 +157,8 @@ class BookingService {
                 view,
                 viewError,
                 view == null ? null : view.request().deadline(),
-                temporalUiUrl(workflowId));
+                temporalUiUrl(workflowId),
+                StateDiagram.of(view));
     }
 
     /**

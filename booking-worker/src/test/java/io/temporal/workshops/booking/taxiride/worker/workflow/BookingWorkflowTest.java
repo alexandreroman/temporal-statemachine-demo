@@ -97,6 +97,7 @@ class BookingWorkflowTest {
         assertThat(view.driverId()).isEqualTo("driver-7");
         assertThat(view.compensations()).isEmpty();
         assertThat(view.availableActions()).isEmpty();
+        assertThat(view.stateMachine()).isEqualTo(BookingTransitions.allTransitions());
         assertThat(searchableStatusOf(booking)).isEqualTo("COMPLETED");
     }
 

@@ -8,17 +8,20 @@ import static io.temporal.workshops.booking.taxiride.api.BookingStatus.DRIVER_AS
 import static io.temporal.workshops.booking.taxiride.api.BookingStatus.PICKED_UP;
 import static io.temporal.workshops.booking.taxiride.api.BookingStatus.REQUESTED;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import io.temporal.workshops.booking.taxiride.api.AllowedTransition;
 import io.temporal.workshops.booking.taxiride.api.BookingAction;
 import io.temporal.workshops.booking.taxiride.api.BookingStatus;
 
 /**
- * The booking state machine, defined once. The workflow steps, the Update validators and the actions offered in the
- * UI all read this table, so a transition can never be allowed in one place and forbidden in another.
+ * The booking state machine, defined once. The workflow steps, the Update validators, the actions offered in the UI
+ * and the state diagram of the detail page all read this table, so a transition can never be allowed in one place and
+ * forbidden in another.
  */
 final class BookingTransitions {
     private static final Map<BookingStatus, Set<BookingStatus>> ALLOWED_TARGETS = Map.of(
@@ -29,6 +32,9 @@ final class BookingTransitions {
             CANCELLING, Set.of(CANCELLED),
             COMPLETED, Set.of(),
             CANCELLED, Set.of());
+
+    // Built once, after ALLOWED_TARGETS: static fields are initialised in declaration order.
+    private static final List<AllowedTransition> ALL_TRANSITIONS = listAllTransitions();
 
     private BookingTransitions() {
     }
@@ -61,6 +67,35 @@ final class BookingTransitions {
         return Arrays.stream(BookingAction.values())
                 .filter(action -> isAllowed(current, targetOf(action)))
                 .toList();
+    }
+
+    /**
+     * Every allowed transition, sources in {@link BookingStatus} declaration order, then targets in the same order.
+     * The order is fixed on purpose: {@code Map.of} and {@code Set.of} iterate in an unspecified order that changes
+     * between JVM runs, and the UI lays out its diagram in list order.
+     */
+    static List<AllowedTransition> allTransitions() {
+        return ALL_TRANSITIONS;
+    }
+
+    private static List<AllowedTransition> listAllTransitions() {
+        var transitions = new ArrayList<AllowedTransition>();
+        for (var from : BookingStatus.values()) {
+            for (var to : BookingStatus.values()) {
+                if (isAllowed(from, to)) {
+                    transitions.add(new AllowedTransition(from, to, actionLeadingTo(to)));
+                }
+            }
+        }
+        return List.copyOf(transitions);
+    }
+
+    /** The action whose Update moves the booking to {@code target}, {@code null} when only the workflow does it. */
+    private static BookingAction actionLeadingTo(BookingStatus target) {
+        return Arrays.stream(BookingAction.values())
+                .filter(action -> targetOf(action) == target)
+                .findFirst()
+                .orElse(null);
     }
 
     private static BookingStatus targetOf(BookingAction action) {

@@ -178,7 +178,8 @@ code {
     font-size: 1rem;
 }
 
-/* Status badges: white text on saturated colours keeps a contrast ratio above 4.5:1. */
+/* Status badges: white text on saturated colours keeps a contrast ratio above 4.5:1. Each colour is also exposed
+   as --status-color, so the state diagram fills visited states with the same colour as their badge. */
 .badge {
     display: inline-block;
     padding: 0.15rem 0.55rem;
@@ -194,35 +195,172 @@ code {
 }
 
 .badge-NONE {
-    background: #6b7280;
+    --status-color: #6b7280;
+    background: var(--status-color);
 }
 
 .badge-REQUESTED {
-    background: #4b5563;
+    --status-color: #4b5563;
+    background: var(--status-color);
 }
 
 .badge-CONFIRMED {
-    background: #0b4fd6;
+    --status-color: #0b4fd6;
+    background: var(--status-color);
 }
 
 .badge-DRIVER_ASSIGNED {
-    background: #6d28d9;
+    --status-color: #6d28d9;
+    background: var(--status-color);
 }
 
 .badge-PICKED_UP {
-    background: #0e7490;
+    --status-color: #0e7490;
+    background: var(--status-color);
 }
 
 .badge-COMPLETED {
-    background: #15803d;
+    --status-color: #15803d;
+    background: var(--status-color);
 }
 
 .badge-CANCELLING {
-    background: #b45309;
+    --status-color: #b45309;
+    background: var(--status-color);
 }
 
 .badge-CANCELLED {
-    background: #b91c1c;
+    --status-color: #b91c1c;
+    background: var(--status-color);
+}
+
+/* State machine diagram: inline SVG built by the detail page from the view() Query. */
+.state-diagram {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.sm-node rect {
+    fill: #f3f4f6;
+    stroke: #9ca3af;
+    stroke-width: 1.5px;
+}
+
+.sm-node text {
+    fill: #4b5563;
+    font-size: 12px;
+    font-weight: 700;
+    text-anchor: middle;
+    dominant-baseline: central;
+}
+
+.sm-visited rect {
+    /* Grey fallback for a status without a badge rule, which would otherwise render black. */
+    fill: var(--status-color, #6b7280);
+    stroke: var(--status-color, #6b7280);
+}
+
+.sm-visited text {
+    fill: #fff;
+}
+
+.sm-current rect {
+    stroke: #111;
+    stroke-width: 4px;
+}
+
+.sm-edge {
+    fill: none;
+    stroke: #9ca3af;
+    stroke-width: 1.5px;
+    marker-end: url(#sm-arrow);
+}
+
+/* Dashed: no operator action leads there, the workflow makes the move on its own. */
+.sm-workflow {
+    stroke-dasharray: 6 4;
+}
+
+.sm-taken {
+    stroke: #111;
+    stroke-width: 3px;
+    marker-end: url(#sm-arrow-taken);
+}
+
+.sm-available {
+    stroke: #0b4fd6;
+    stroke-width: 3px;
+    marker-end: url(#sm-arrow-available);
+}
+
+.sm-arrow path {
+    fill: #9ca3af;
+}
+
+.sm-arrow-taken path {
+    fill: #111;
+}
+
+.sm-arrow-available path {
+    fill: #0b4fd6;
+}
+
+/* Labels are placed by their centre, so the server needs no font metrics to keep them off their line. */
+.sm-label {
+    fill: #374151;
+    font-size: 11px;
+    font-weight: 600;
+    text-anchor: middle;
+    dominant-baseline: central;
+    /* A white halo keeps a label readable where it crosses an arrow. */
+    paint-order: stroke;
+    stroke: #fff;
+    stroke-width: 4px;
+    stroke-linejoin: round;
+}
+
+.state-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.5rem;
+    margin: 0.6rem 0 0;
+    padding: 0;
+    color: #444;
+    font-size: 0.75rem;
+    list-style: none;
+}
+
+.state-legend li {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.legend-line {
+    display: inline-block;
+    width: 2rem;
+    border-top: 2px solid #9ca3af;
+}
+
+.legend-workflow {
+    border-top-style: dashed;
+}
+
+.legend-taken {
+    border-top: 3px solid #111;
+}
+
+.legend-available {
+    border-top: 3px solid #0b4fd6;
+}
+
+.legend-current {
+    display: inline-block;
+    width: 1.4rem;
+    height: 0.9rem;
+    border: 3px solid #111;
+    border-radius: 4px;
 }
 
 .toasts {
