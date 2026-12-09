@@ -21,6 +21,12 @@
             <groupId>io.temporal</groupId>
             <artifactId>temporal-sdk</artifactId>
         </dependency>
+        <!-- The payload records use Jackson annotations directly: declare them rather than rely on the copy
+             temporal-sdk brings transitively. The version comes from the Spring Boot parent. -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-annotations</artifactId>
+        </dependency>
 
         <dependency>
             <groupId>org.junit.jupiter</groupId>

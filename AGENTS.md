@@ -87,5 +87,9 @@ not shared with the team.
 - Workflow code stays deterministic: time from
   `Workflow.currentTimeMillis()`, waiting with `Workflow.await`,
   I/O only in activities.
+- Every record serialized to JSON (Temporal and REST payloads)
+  carries `@JsonInclude(NON_DEFAULT)` and
+  `@JsonIgnoreProperties(ignoreUnknown = true)`; readers (Java
+  and the pages' JavaScript) treat a missing field as its default.
 - Comments explain the *why* for readers discovering Temporal.
 - Design specs and plans live in `.superlite/`, never committed.

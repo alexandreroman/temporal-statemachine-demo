@@ -23,7 +23,9 @@
         <div><span class="label">Customer</span> <span x-text="view?.request.customerName ?? '—'"></span></div>
         <div>
             <span class="label">Ride</span>
-            <span x-text="view ? view.request.pickupAddress + ' → ' + view.request.dropoffAddress : '—'"></span>
+            <span x-text="view
+                          ? (view.request.pickupAddress ?? '') + ' → ' + (view.request.dropoffAddress ?? '')
+                          : '—'"></span>
         </div>
         <div><span class="label">Pickup</span> <span x-text="formatTime(view?.request.pickupTime)"></span></div>
         <div>
@@ -60,7 +62,7 @@
         </div>
     </section>
 
-    <section class="panel" x-show="detail?.pendingActivities.length" x-cloak>
+    <section class="panel" x-show="detail?.pendingActivities?.length" x-cloak>
         <h2>Pending activities</h2>
         <table class="pure-table pure-table-horizontal">
             <thead>
@@ -91,7 +93,7 @@
         <p class="failure" x-text="view?.failureReason"></p>
     </section>
 
-    <section class="panel" x-show="view?.compensations.length" x-cloak>
+    <section class="panel" x-show="view?.compensations?.length" x-cloak>
         <h2>Compensations</h2>
         <ol>
             <template x-for="compensation in view?.compensations ?? []" :key="compensation">
@@ -173,7 +175,7 @@
             },
 
             isAvailable(action) {
-                return this.view?.availableActions.includes(action) ?? false;
+                return this.view?.availableActions?.includes(action) ?? false;
             },
 
             // Sends the action as an Update and waits for the workflow's answer.

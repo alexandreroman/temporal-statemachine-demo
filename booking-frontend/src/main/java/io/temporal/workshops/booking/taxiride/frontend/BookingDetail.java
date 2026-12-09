@@ -3,6 +3,8 @@ package io.temporal.workshops.booking.taxiride.frontend;
 import java.time.Instant;
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import io.temporal.workshops.booking.taxiride.api.BookingView;
 
 /**
@@ -16,6 +18,8 @@ import io.temporal.workshops.booking.taxiride.api.BookingView;
  * @param driverDeadline    latest time to assign a driver, {@code null} when the Query failed
  * @param temporalUiUrl     link to this workflow in the Temporal UI
  */
+@JsonInclude(JsonInclude.Include.NON_DEFAULT)
+@JsonIgnoreProperties(ignoreUnknown = true)
 record BookingDetail(
         String executionStatus,
         List<PendingActivity> pendingActivities,

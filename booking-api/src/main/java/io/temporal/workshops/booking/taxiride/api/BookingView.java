@@ -2,6 +2,9 @@ package io.temporal.workshops.booking.taxiride.api;
 
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 /**
  * Snapshot of a booking returned by the {@link BookingWorkflow#view()} Query. The frontend renders it as-is: it
  * holds no business rule of its own, so even the available actions come from the workflow.
@@ -14,6 +17,8 @@ import java.util.List;
  * @param failureReason    why the booking was cancelled, {@code null} otherwise
  * @param availableActions actions accepted in the current status
  */
+@JsonInclude(JsonInclude.Include.NON_DEFAULT)
+@JsonIgnoreProperties(ignoreUnknown = true)
 public record BookingView(
         BookingRequest request,
         BookingStatus status,
@@ -22,4 +27,11 @@ public record BookingView(
         List<String> compensations,
         String failureReason,
         List<BookingAction> availableActions) {
+    // NON_DEFAULT leaves empty lists out of the payload, so Jackson rebuilds them as null: turn them back into
+    // empty lists so a view is equal to itself after a trip through Temporal.
+    public BookingView {
+        timeline = timeline == null ? List.of() : timeline;
+        compensations = compensations == null ? List.of() : compensations;
+        availableActions = availableActions == null ? List.of() : availableActions;
+    }
 }
