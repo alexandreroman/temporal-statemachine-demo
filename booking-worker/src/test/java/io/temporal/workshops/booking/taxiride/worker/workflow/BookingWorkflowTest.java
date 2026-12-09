@@ -48,7 +48,6 @@ import io.temporal.workshops.booking.taxiride.worker.activity.BookingActivities;
  * the test waits for a result, so a 10-minute timer fires in milliseconds: no running server, no real waiting.
  */
 class BookingWorkflowTest {
-
     private static final Duration ASSIGNMENT_LEAD_TIME = Duration.ofMinutes(1);
     private static final DemoOptions NO_FAILURE_NO_LATENCY = new DemoOptions(false, 0, Duration.ZERO);
 

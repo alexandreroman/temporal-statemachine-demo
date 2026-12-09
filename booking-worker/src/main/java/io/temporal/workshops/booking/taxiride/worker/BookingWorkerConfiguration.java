@@ -11,7 +11,6 @@ import io.temporal.workshops.booking.taxiride.worker.workflow.BookingActivityOpt
 
 @Configuration(proxyBeanMethods = false)
 class BookingWorkerConfiguration {
-
     /**
      * Gives every workflow registered by the starter the same default activity options, so the workflow code creates
      * its activity stub without inline options and the retry policy stays tunable from {@code application.yaml}.

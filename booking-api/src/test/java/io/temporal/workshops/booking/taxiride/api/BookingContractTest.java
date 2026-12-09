@@ -11,7 +11,6 @@ import io.temporal.common.converter.DefaultDataConverter;
 import org.junit.jupiter.api.Test;
 
 class BookingContractTest {
-
     private static final Instant PICKUP_TIME = Instant.parse("2026-01-15T10:00:00Z");
 
     @Test

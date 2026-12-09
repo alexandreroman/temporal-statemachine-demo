@@ -9,7 +9,6 @@ import io.temporal.workshops.booking.taxiride.api.BookingAction;
 import io.temporal.workshops.booking.taxiride.api.BookingStatus;
 
 class BookingTransitionsTest {
-
     @Test
     void rejectionListsEveryStatusLeadingToTheTarget() {
         assertThatIllegalStateException()

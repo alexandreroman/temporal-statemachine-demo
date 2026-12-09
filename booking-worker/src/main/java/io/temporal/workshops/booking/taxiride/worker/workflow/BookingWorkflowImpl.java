@@ -39,7 +39,6 @@ import io.temporal.workshops.booking.taxiride.worker.activity.BookingActivities;
  */
 @WorkflowImpl(taskQueues = Bookings.TASK_QUEUE)
 public class BookingWorkflowImpl implements BookingWorkflow {
-
     // No inline options: the worker sets default activity options (timeouts, retries), see BookingActivityOptions.
     private final BookingActivities activities = Workflow.newActivityStub(BookingActivities.class);
 

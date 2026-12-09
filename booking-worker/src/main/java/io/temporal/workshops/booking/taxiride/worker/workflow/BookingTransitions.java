@@ -21,7 +21,6 @@ import io.temporal.workshops.booking.taxiride.api.BookingStatus;
  * UI all read this table, so a transition can never be allowed in one place and forbidden in another.
  */
 final class BookingTransitions {
-
     private static final Map<BookingStatus, Set<BookingStatus>> ALLOWED_TARGETS = Map.of(
             REQUESTED, Set.of(CONFIRMED, CANCELLING),
             CONFIRMED, Set.of(DRIVER_ASSIGNED, CANCELLING),

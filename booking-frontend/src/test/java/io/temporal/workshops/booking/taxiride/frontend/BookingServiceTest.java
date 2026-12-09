@@ -12,7 +12,6 @@ import io.temporal.workshops.booking.taxiride.api.BookingStatus;
 import org.junit.jupiter.api.Test;
 
 class BookingServiceTest {
-
     private static final Instant NOW = Instant.parse("2026-12-09T10:15:30.123456Z");
     private static final Duration STUCK_AFTER = Duration.ofMinutes(2);
     private static final WorkflowExecution EXECUTION =

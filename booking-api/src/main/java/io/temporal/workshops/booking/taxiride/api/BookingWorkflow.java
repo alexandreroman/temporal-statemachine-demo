@@ -21,7 +21,6 @@ import io.temporal.workflow.WorkflowMethod;
  */
 @WorkflowInterface
 public interface BookingWorkflow {
-
     /** Runs the whole booking and returns its final status, {@code COMPLETED} or {@code CANCELLED}. */
     @WorkflowMethod
     BookingStatus book(BookingRequest request);

@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 /** HTML pages. They render an empty shell: Alpine.js components fetch the data from {@link BookingApiController}. */
 @Controller
 class BookingPageController {
-
     private final BookingService bookingService;
 
     BookingPageController(BookingService bookingService) {

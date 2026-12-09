@@ -10,7 +10,6 @@ import java.time.Duration;
  * @param activityLatency          simulated duration of each activity; {@code null} means the default
  */
 public record DemoOptions(boolean supplierRejects, int paymentTransientFailures, Duration activityLatency) {
-
     private static final Duration DEFAULT_ACTIVITY_LATENCY = Duration.ofMillis(500);
 
     public DemoOptions {

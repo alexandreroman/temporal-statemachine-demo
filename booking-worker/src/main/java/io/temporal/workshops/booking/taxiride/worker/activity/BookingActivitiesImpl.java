@@ -18,7 +18,6 @@ import io.temporal.workshops.booking.taxiride.api.Bookings;
 @Component
 @ActivityImpl(taskQueues = Bookings.TASK_QUEUE)
 class BookingActivitiesImpl implements BookingActivities {
-
     private static final Logger LOGGER = LoggerFactory.getLogger(BookingActivitiesImpl.class);
 
     @Override

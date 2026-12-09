@@ -44,7 +44,6 @@ import org.springframework.web.util.UriComponentsBuilder;
  */
 @Service
 class BookingService {
-
     static final String WORKER_UNAVAILABLE = "Worker unavailable — the Query needs a running worker";
 
     /** How long the detail page waits for the {@code view()} Query before reporting the worker as unavailable. */

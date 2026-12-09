@@ -6,7 +6,6 @@ import io.temporal.common.SearchAttributeKey;
  * Names shared by the worker and the frontend. Both sides must agree on them, so they live in the contract.
  */
 public final class Bookings {
-
     /** Task queue polled by the worker; the frontend starts workflows on it. */
     public static final String TASK_QUEUE = "taxi-booking";
 

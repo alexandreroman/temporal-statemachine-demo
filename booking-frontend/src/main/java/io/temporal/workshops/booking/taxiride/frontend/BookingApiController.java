@@ -22,7 +22,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping(path = "/api/bookings", produces = MediaType.APPLICATION_JSON_VALUE)
 class BookingApiController {
-
     private static final int RANDOM_BOOKINGS = 10;
 
     private final BookingService bookingService;

@@ -13,7 +13,6 @@ import io.temporal.common.RetryOptions;
  * number of attempts is set on purpose: a transient outage just delays the booking instead of losing it.
  */
 public final class BookingActivityOptions {
-
     private static final Duration START_TO_CLOSE_TIMEOUT = Duration.ofSeconds(10);
     private static final Duration INITIAL_RETRY_INTERVAL = Duration.ofSeconds(1);
     private static final double BACKOFF_COEFFICIENT = 2.0;

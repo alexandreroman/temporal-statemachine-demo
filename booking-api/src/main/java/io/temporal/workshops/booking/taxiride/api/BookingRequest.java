@@ -23,7 +23,6 @@ public record BookingRequest(
         Instant pickupTime,
         Duration assignmentLeadTime,
         DemoOptions demo) {
-
     public BookingRequest {
         if (demo == null) {
             demo = DemoOptions.defaults();

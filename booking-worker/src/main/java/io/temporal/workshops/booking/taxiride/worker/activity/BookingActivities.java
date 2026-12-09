@@ -11,7 +11,6 @@ import io.temporal.workshops.booking.taxiride.api.BookingRequest;
  */
 @ActivityInterface
 public interface BookingActivities {
-
     void reserveWithSupplier(BookingRequest request);
 
     void capturePayment(BookingRequest request);

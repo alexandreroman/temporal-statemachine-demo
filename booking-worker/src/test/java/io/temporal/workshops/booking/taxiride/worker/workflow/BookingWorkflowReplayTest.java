@@ -19,7 +19,6 @@ import io.temporal.workshops.booking.taxiride.api.Bookings;
  * workers.
  */
 class BookingWorkflowReplayTest {
-
     /*
      * To produce the history: run the worker against `temporal server start-dev`, complete a happy-path booking from
      * the frontend (assign a driver, pick up, drop off), then export it:

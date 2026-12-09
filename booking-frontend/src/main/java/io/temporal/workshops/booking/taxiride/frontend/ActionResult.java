@@ -10,7 +10,6 @@ import io.temporal.workshops.booking.taxiride.api.BookingStatus;
  * @param status  status returned by the Update, {@code null} when rejected
  */
 record ActionResult(boolean ok, String message, BookingStatus status) {
-
     static ActionResult accepted(BookingStatus status) {
         return new ActionResult(true, "Booking is now " + status, status);
     }
