@@ -5,7 +5,6 @@ import java.time.Duration;
 import io.temporal.testing.TestWorkflowEnvironment;
 import io.temporal.testing.WorkflowReplayer;
 import io.temporal.worker.WorkflowImplementationOptions;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import io.temporal.workshops.booking.taxiride.api.Bookings;
@@ -20,16 +19,15 @@ import io.temporal.workshops.booking.taxiride.api.Bookings;
  */
 class BookingWorkflowReplayTest {
     /*
-     * To produce the history: run the worker against `temporal server start-dev`, complete a happy-path booking from
-     * the frontend (assign a driver, pick up, drop off), then export it:
+     * The history comes from a real happy-path booking (assign a driver, pick up, drop off) run against
+     * `temporal server start-dev`. When this test fails after an intended workflow change, protect the workflows
+     * already running (for example with Workflow.getVersion) rather than just re-recording. Once the change is safe,
+     * complete a new happy-path booking from the frontend and refresh the history:
      *
      *   temporal workflow show --workflow-id booking-<id> --output json \
      *       > booking-worker/src/test/resources/histories/happy-path.json
-     *
-     * and remove the @Disabled annotation.
      */
     @Test
-    @Disabled("Needs src/test/resources/histories/happy-path.json, exported from a real happy-path run")
     void happyPathHistoryReplaysWithCurrentCode() throws Exception {
         try (var env = TestWorkflowEnvironment.newInstance()) {
             var worker = env.newWorker(Bookings.TASK_QUEUE);
