@@ -87,8 +87,11 @@ public class BookingWorkflowImpl implements BookingWorkflow {
 
         // Durable timer: it is stored by the Temporal server, not held in this JVM. If the worker restarts, the wait
         // goes on where it stopped, so no booking can stay forgotten in CONFIRMED.
-        var deadlineReached = !Workflow.await(timeUntilDeadline(), () -> status != CONFIRMED);
-        if (deadlineReached) {
+        Workflow.await(timeUntilDeadline(), () -> status != CONFIRMED);
+        // Decide from the state, not from the timer result. After a worker restart, the fired timer and pending
+        // Updates can arrive in the same workflow task: the handlers may already have assigned a driver or cancelled
+        // the booking when the timer is seen as fired. Only a booking still CONFIRMED has missed its deadline.
+        if (status == CONFIRMED) {
             failureReason = "No driver assigned before the deadline";
             return compensate(saga);
         }

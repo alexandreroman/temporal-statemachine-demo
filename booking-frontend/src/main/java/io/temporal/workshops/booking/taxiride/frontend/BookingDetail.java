@@ -17,8 +17,6 @@ import io.temporal.workshops.booking.taxiride.api.BookingView;
  * @param temporalUiUrl     link to this workflow in the Temporal UI
  */
 record BookingDetail(
-        String bookingId,
-        String workflowId,
         String executionStatus,
         List<PendingActivity> pendingActivities,
         BookingView view,

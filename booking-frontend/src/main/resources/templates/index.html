@@ -25,6 +25,7 @@
         eventually consistent, so a status may lag behind by a moment.
     </p>
     <p class="banner banner-error" x-show="error" x-text="error" x-cloak></p>
+    <p class="banner banner-error" x-show="createError" x-text="createError" x-cloak></p>
 
     <table class="pure-table pure-table-horizontal bookings">
         <thead>
@@ -67,6 +68,7 @@
             bookings: [],
             loaded: false,
             error: null,
+            createError: null,
             creating: false,
             timer: null,
 
@@ -121,14 +123,22 @@
                 this.load();
             },
 
+            // Its own error field: the next successful poll clears `error`, which would hide this message at once.
             async createRandom() {
                 this.creating = true;
                 try {
-                    await fetch('/api/bookings/random', {method: 'POST'});
+                    const response = await fetch('/api/bookings/random', {method: 'POST'});
+                    if (!response.ok) {
+                        const body = await response.json();
+                        throw new Error(body.detail ?? response.statusText);
+                    }
+                    this.createError = null;
+                    this.load();
+                } catch (e) {
+                    this.createError = 'Cannot create bookings: ' + e.message;
                 } finally {
                     this.creating = false;
                 }
-                this.load();
             },
 
             detailUrl(booking) {

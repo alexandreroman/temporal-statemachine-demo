@@ -152,8 +152,6 @@ class BookingService {
         }
 
         return new BookingDetail(
-                bookingId,
-                workflowId,
                 executionStatus(description.getStatus()),
                 pendingActivities,
                 view,

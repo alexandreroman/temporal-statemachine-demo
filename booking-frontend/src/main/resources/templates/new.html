@@ -7,9 +7,11 @@
 <main class="page">
     <h1>New booking</h1>
 
-    <!-- A plain HTML form posted to the server; Alpine.js only fills the fields when a preset is clicked. -->
+    <!-- A plain HTML form posted to the server; Alpine.js fills the fields when a preset is clicked and refreshes
+         the pickup time just before the form is sent. -->
     <form class="pure-form pure-form-stacked booking-form" method="post" th:action="@{/bookings}"
-          x-data="bookingForm()" th:data-server-utc-offset-minutes="${serverUtcOffsetMinutes}">
+          x-data="bookingForm()" th:data-server-utc-offset-minutes="${serverUtcOffsetMinutes}"
+          @submit.prevent="submit()">
 
         <fieldset>
             <legend>Scenario</legend>
@@ -35,7 +37,8 @@
             <input id="dropoffAddress" name="dropoffAddress" x-model="dropoffAddress" required>
 
             <label for="pickupTime">Pickup time (server time zone)</label>
-            <input id="pickupTime" name="pickupTime" type="datetime-local" step="1" x-model="pickupTime" required>
+            <input id="pickupTime" name="pickupTime" type="datetime-local" step="1" x-model="pickupTime"
+                   @input="pickupTimeEditedByHand = true" required>
 
             <label for="assignmentLeadTimeSeconds">Assign a driver at least this long before pickup (seconds)</label>
             <input id="assignmentLeadTimeSeconds" name="assignmentLeadTimeSeconds" type="number" min="0"
@@ -98,6 +101,7 @@
             pickupAddress: 'Central Station',
             dropoffAddress: 'Airport Terminal 2',
             pickupTime: '',
+            pickupTimeEditedByHand: false,
             assignmentLeadTimeSeconds: 60,
             supplierRejects: false,
             paymentTransientFailures: 0,
@@ -111,10 +115,23 @@
             apply(preset) {
                 this.selected = preset;
                 this.pickupTime = this.serverTimeIn(preset.pickupInSeconds);
+                this.pickupTimeEditedByHand = false;
                 this.assignmentLeadTimeSeconds = preset.leadSeconds;
                 this.supplierRejects = preset.supplierRejects;
                 this.paymentTransientFailures = preset.paymentTransientFailures;
                 this.activityLatencyMillis = 500;
+            },
+
+            // A preset means "pickup in N seconds" from when the booking is made, not from when the page loaded: a
+            // presenter may talk over the form for minutes, and the deadline would already be gone. A time typed by
+            // hand is sent as is.
+            submit() {
+                if (!this.pickupTimeEditedByHand) {
+                    this.pickupTime = this.serverTimeIn(this.selected.pickupInSeconds);
+                }
+                // Let Alpine write the new value into the field before the browser reads the form.
+                const form = this.$el;
+                this.$nextTick(() => form.submit());
             },
 
             // A datetime-local value has no zone and the server reads it in its own zone: shift "now" by the

@@ -188,6 +188,28 @@ class BookingWorkflowTest {
                 .containsExactly(REQUESTED, CANCELLING, CANCELLED);
     }
 
+    @Test
+    void driverAssignedJustBeforeTheDeadlineKeepsTheBooking() {
+        var request = requestWithPickupIn(Duration.ofMinutes(10));
+        var booking = start(request);
+        awaitStatus(booking, CONFIRMED);
+
+        // The driver is assigned one second before the deadline, then the clock moves past it.
+        var untilDeadline = Duration.between(Instant.ofEpochMilli(env.currentTimeMillis()), request.deadline());
+        env.sleep(untilDeadline.minusSeconds(1));
+        assertThat(booking.driverAssigned("driver-7")).isEqualTo(DRIVER_ASSIGNED);
+        env.sleep(Duration.ofMinutes(5));
+
+        // The deadline only cancels bookings still waiting for a driver: this one goes on with its ride.
+        var view = booking.view();
+        assertThat(view.status()).isEqualTo(DRIVER_ASSIGNED);
+        assertThat(view.failureReason()).isNull();
+        assertThat(view.compensations()).isEmpty();
+        assertThat(booking.pickUp()).isEqualTo(PICKED_UP);
+        assertThat(booking.dropOff()).isEqualTo(COMPLETED);
+        assertThat(resultOf(booking)).isEqualTo(COMPLETED);
+    }
+
     private BookingRequest requestWithPickupIn(Duration untilPickup) {
         // Test time, not wall-clock time: the test service clock jumps ahead when it skips time.
         var now = Instant.ofEpochMilli(env.currentTimeMillis());
