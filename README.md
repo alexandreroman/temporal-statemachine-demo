@@ -162,26 +162,6 @@ The frontend's HTTP port comes from `PORT` (default `8080`).
 The frontend's Temporal UI link then points to `https://cloud.temporal.io`
 (override with `TEMPORAL_UI_BASE_URL`).
 
-### Parallel workspaces (Casper)
-
-The repository ships a `.casper.json` for
-[Casper](https://github.com/alexandreroman/casper) workspaces. Each
-worktree workspace gets its own port band from `CASPER_PORT`, so several
-copies of the workshop run side by side:
-
-| Port              | Service         |
-| ----------------- | --------------- |
-| `CASPER_PORT`     | Booking UI      |
-| `CASPER_PORT + 1` | Temporal Web UI |
-| `CASPER_PORT + 2` | Temporal gRPC   |
-
-The `setup` hook (`scripts/casper-setup.sh`) writes two git-ignored
-files: `compose.override.yaml` remaps the Temporal container's host ports,
-and `config/application.yaml` points both apps, and the "Open in Temporal
-UI" link, at them. `make dev` publishes the workspace's addresses to the
-Casper info panel, and the `teardown` hook runs `make infra-down`. The
-primary checkout keeps the default ports.
-
 ## Architecture
 
 ```mermaid

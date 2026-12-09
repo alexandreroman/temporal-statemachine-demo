@@ -26,7 +26,7 @@ make infra-down   # remove Temporal (wipes every booking)
 
 In a Casper worktree, `scripts/casper-setup.sh` writes
 `compose.override.yaml` and `config/application.yaml` to remap the
-host ports off `CASPER_PORT`; see README.md.
+host ports off `CASPER_PORT` (see `.casper.json`).
 
 ## Modules
 
