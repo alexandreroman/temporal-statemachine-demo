@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('New booking')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="page">
+    <h1>New booking</h1>
+
+    <!-- A plain HTML form posted to the server; Alpine.js fills the fields when a preset is clicked and refreshes
+         the pickup time just before the form is sent. -->
+    <form class="pure-form pure-form-stacked booking-form" method="post" th:action="@{/bookings}"
+          x-data="bookingForm()" th:data-server-utc-offset-minutes="${serverUtcOffsetMinutes}"
+          @submit.prevent="submit()">
+
+        <fieldset>
+            <legend>Scenario</legend>
+            <div class="presets">
+                <template x-for="preset in presets" :key="preset.name">
+                    <button type="button" class="pure-button"
+                            :class="{ 'pure-button-active': preset === selected }"
+                            @click="apply(preset)" x-text="preset.name"></button>
+                </template>
+            </div>
+            <p class="note" x-text="selected.hint"></p>
+        </fieldset>
+
+        <fieldset>
+            <legend>Ride</legend>
+            <label for="customerName">Customer</label>
+            <input id="customerName" name="customerName" x-model="customerName" required>
+
+            <label for="pickupAddress">Pickup address</label>
+            <input id="pickupAddress" name="pickupAddress" x-model="pickupAddress" required>
+
+            <label for="dropoffAddress">Drop-off address</label>
+            <input id="dropoffAddress" name="dropoffAddress" x-model="dropoffAddress" required>
+
+            <label for="pickupTime">Pickup time (server time zone)</label>
+            <input id="pickupTime" name="pickupTime" type="datetime-local" step="1" x-model="pickupTime"
+                   @input="pickupTimeEditedByHand = true" required>
+
+            <label for="assignmentLeadTimeSeconds">Assign a driver at least this long before pickup (seconds)</label>
+            <input id="assignmentLeadTimeSeconds" name="assignmentLeadTimeSeconds" type="number" min="0"
+                   x-model.number="assignmentLeadTimeSeconds" required>
+        </fieldset>
+
+        <fieldset>
+            <legend>Demo options</legend>
+            <label for="supplierRejects" class="pure-checkbox">
+                <input id="supplierRejects" name="supplierRejects" type="checkbox" value="true"
+                       x-model="supplierRejects">
+                Supplier rejects the reservation
+            </label>
+            <!-- Spring's field marker: an unchecked box sends nothing, this tells the server it means "false". -->
+            <input type="hidden" name="_supplierRejects" value="on">
+
+            <label for="paymentTransientFailures">Payment failures before success</label>
+            <input id="paymentTransientFailures" name="paymentTransientFailures" type="number" min="0"
+                   x-model.number="paymentTransientFailures" required>
+
+            <label for="activityLatencyMillis">Activity latency (ms)</label>
+            <input id="activityLatencyMillis" name="activityLatencyMillis" type="number" min="0"
+                   x-model.number="activityLatencyMillis" required>
+        </fieldset>
+
+        <button type="submit" class="pure-button pure-button-primary">Book the ride</button>
+    </form>
+</main>
+
+<script>
+    function bookingForm() {
+        const presets = [
+            {
+                name: 'Happy path', pickupInSeconds: 180, leadSeconds: 60,
+                supplierRejects: false, paymentTransientFailures: 0,
+                hint: 'Everything succeeds; assign a driver, pick up and drop off from the detail page.',
+            },
+            {
+                name: 'Flaky payment', pickupInSeconds: 180, leadSeconds: 60,
+                supplierRejects: false, paymentTransientFailures: 3,
+                hint: 'The payment gateway fails 3 times: Temporal retries the activity until it succeeds.',
+            },
+            {
+                name: 'Supplier rejects', pickupInSeconds: 180, leadSeconds: 60,
+                supplierRejects: true, paymentTransientFailures: 0,
+                hint: 'The supplier refuses the reservation: a non-retryable failure cancels the booking.',
+            },
+            {
+                name: 'No driver', pickupInSeconds: 40, leadSeconds: 30,
+                supplierRejects: false, paymentTransientFailures: 0,
+                hint: 'Nobody assigns a driver: the durable timer fires 10 s after booking and refunds the customer.',
+            },
+        ];
+
+        return {
+            presets,
+            selected: presets[0],
+            offsetMinutes: 0,
+            customerName: 'Alice Martin',
+            pickupAddress: 'Central Station',
+            dropoffAddress: 'Airport Terminal 2',
+            pickupTime: '',
+            pickupTimeEditedByHand: false,
+            assignmentLeadTimeSeconds: 60,
+            supplierRejects: false,
+            paymentTransientFailures: 0,
+            activityLatencyMillis: 500,
+
+            init() {
+                this.offsetMinutes = Number(this.$el.dataset.serverUtcOffsetMinutes);
+                this.apply(presets[0]);
+            },
+
+            apply(preset) {
+                this.selected = preset;
+                this.pickupTime = this.serverTimeIn(preset.pickupInSeconds);
+                this.pickupTimeEditedByHand = false;
+                this.assignmentLeadTimeSeconds = preset.leadSeconds;
+                this.supplierRejects = preset.supplierRejects;
+                this.paymentTransientFailures = preset.paymentTransientFailures;
+                this.activityLatencyMillis = 500;
+            },
+
+            // A preset means "pickup in N seconds" from when the booking is made, not from when the page loaded: a
+            // presenter may talk over the form for minutes, and the deadline would already be gone. A time typed by
+            // hand is sent as is.
+            submit() {
+                if (!this.pickupTimeEditedByHand) {
+                    this.pickupTime = this.serverTimeIn(this.selected.pickupInSeconds);
+                }
+                // Let Alpine write the new value into the field before the browser reads the form.
+                const form = this.$el;
+                this.$nextTick(() => form.submit());
+            },
+
+            // A datetime-local value has no zone and the server reads it in its own zone: shift "now" by the
+            // server's UTC offset. Seconds are kept so that "now + 40 s" stays accurate.
+            serverTimeIn(seconds) {
+                const time = new Date(Date.now() + seconds * 1000 + this.offsetMinutes * 60 * 1000);
+                return time.toISOString().slice(0, 19);
+            },
+        };
+    }
+</script>
+</body>
+</html>

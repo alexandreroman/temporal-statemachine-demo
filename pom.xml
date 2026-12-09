@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.2.0</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>io.temporal.workshops</groupId>
+    <artifactId>booking-taxi-ride-workshop</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <description>Temporal workshop: booking a taxi ride with a durable workflow</description>
+
+    <modules>
+        <module>booking-api</module>
+        <module>booking-worker</module>
+        <module>booking-frontend</module>
+    </modules>
+
+    <properties>
+        <java.version>25</java.version>
+        <temporal.version>1.42.0</temporal.version>
+        <alpinejs.version>3.17.6</alpinejs.version>
+        <purecss.version>3.0.0</purecss.version>
+    </properties>
+
+    <!-- webjars-locator-lite and JUnit are managed by the Spring Boot parent. -->
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>io.temporal.workshops</groupId>
+                <artifactId>booking-api</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.temporal</groupId>
+                <artifactId>temporal-sdk</artifactId>
+                <version>${temporal.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.temporal</groupId>
+                <artifactId>temporal-spring-boot-starter</artifactId>
+                <version>${temporal.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.temporal</groupId>
+                <artifactId>temporal-testing</artifactId>
+                <version>${temporal.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.webjars.npm</groupId>
+                <artifactId>alpinejs</artifactId>
+                <version>${alpinejs.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.webjars.npm</groupId>
+                <artifactId>purecss</artifactId>
+                <version>${purecss.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+</project>

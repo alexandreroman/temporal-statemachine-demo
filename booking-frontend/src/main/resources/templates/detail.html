@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Booking')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="page" x-data="bookingDetail()" th:data-booking-id="${bookingId}">
+    <div class="toolbar">
+        <h1>Booking <span class="mono" x-text="bookingId"></span></h1>
+        <span class="badge badge-large" x-show="view" x-cloak
+              :class="'badge-' + view?.status" x-text="view?.status"></span>
+        <a class="pure-button" target="_blank" rel="noopener" x-show="detail" x-cloak
+           :href="detail?.temporalUiUrl">Open in Temporal UI</a>
+    </div>
+
+    <p class="banner banner-error" x-show="error" x-text="error" x-cloak></p>
+    <!-- The Query needs a worker; describe() does not. With the worker stopped, this banner shows up while the
+         execution status and the pending activities below keep updating. -->
+    <p class="banner banner-warning" x-show="detail?.viewError" x-text="detail?.viewError" x-cloak></p>
+
+    <section class="facts" x-show="detail" x-cloak>
+        <div><span class="label">Execution</span> <span x-text="detail?.executionStatus"></span></div>
+        <div><span class="label">Customer</span> <span x-text="view?.request.customerName ?? '—'"></span></div>
+        <div>
+            <span class="label">Ride</span>
+            <span x-text="view ? view.request.pickupAddress + ' → ' + view.request.dropoffAddress : '—'"></span>
+        </div>
+        <div><span class="label">Pickup</span> <span x-text="formatTime(view?.request.pickupTime)"></span></div>
+        <div>
+            <span class="label">Driver deadline</span>
+            <span x-text="formatTime(detail?.driverDeadline)"></span>
+        </div>
+        <div><span class="label">Driver</span> <span class="mono" x-text="view?.driverId ?? '—'"></span></div>
+    </section>
+
+    <!-- All four buttons stay enabled on purpose: the workflow decides, not the page. The ones listed in the
+         view's availableActions are highlighted; any other one is rejected by the workflow's Update validator. -->
+    <section class="panel">
+        <h2>Actions</h2>
+        <div class="actions pure-form">
+            <div class="action">
+                <input x-model="driverId" aria-label="Driver ID">
+                <button type="button" class="pure-button"
+                        :class="{ 'pure-button-primary': isAvailable('ASSIGN_DRIVER') }"
+                        @click="send('ASSIGN_DRIVER', 'Assign driver', {driverId})">Assign driver</button>
+            </div>
+            <div class="action">
+                <button type="button" class="pure-button" :class="{ 'pure-button-primary': isAvailable('PICK_UP') }"
+                        @click="send('PICK_UP', 'Pick up')">Pick up</button>
+            </div>
+            <div class="action">
+                <button type="button" class="pure-button" :class="{ 'pure-button-primary': isAvailable('DROP_OFF') }"
+                        @click="send('DROP_OFF', 'Drop off')">Drop off</button>
+            </div>
+            <div class="action">
+                <input x-model="reason" aria-label="Cancellation reason">
+                <button type="button" class="pure-button" :class="{ 'pure-button-primary': isAvailable('CANCEL') }"
+                        @click="send('CANCEL', 'Cancel', {reason})">Cancel</button>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel" x-show="detail?.pendingActivities.length" x-cloak>
+        <h2>Pending activities</h2>
+        <table class="pure-table pure-table-horizontal">
+            <thead>
+            <tr>
+                <th>Activity</th>
+                <th>State</th>
+                <th>Attempt</th>
+                <th>Last failure</th>
+                <th>Next attempt</th>
+            </tr>
+            </thead>
+            <tbody>
+            <template x-for="activity in detail?.pendingActivities ?? []" :key="activity.type">
+                <tr>
+                    <td class="mono" x-text="activity.type"></td>
+                    <td x-text="activity.state"></td>
+                    <td x-text="activity.attempt"></td>
+                    <td class="failure" x-text="activity.lastFailure ?? '—'"></td>
+                    <td x-text="formatTime(activity.nextAttemptTime)"></td>
+                </tr>
+            </template>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="panel" x-show="view?.failureReason" x-cloak>
+        <h2>Failure reason</h2>
+        <p class="failure" x-text="view?.failureReason"></p>
+    </section>
+
+    <section class="panel" x-show="view?.compensations.length" x-cloak>
+        <h2>Compensations</h2>
+        <ol>
+            <template x-for="compensation in view?.compensations ?? []" :key="compensation">
+                <li class="mono" x-text="compensation"></li>
+            </template>
+        </ol>
+    </section>
+
+    <section class="panel" x-show="view" x-cloak>
+        <h2>Timeline</h2>
+        <table class="pure-table pure-table-horizontal">
+            <thead>
+            <tr>
+                <th>Time</th>
+                <th>Transition</th>
+                <th>Reason</th>
+            </tr>
+            </thead>
+            <tbody>
+            <template x-for="(transition, index) in view?.timeline ?? []" :key="index">
+                <tr>
+                    <td x-text="formatTime(transition.at)"></td>
+                    <td>
+                        <span class="badge" x-show="transition.from" :class="'badge-' + transition.from"
+                              x-text="transition.from"></span>
+                        <span x-show="transition.from">→</span>
+                        <span class="badge" :class="'badge-' + transition.to" x-text="transition.to"></span>
+                    </td>
+                    <td x-text="transition.reason"></td>
+                </tr>
+            </template>
+            </tbody>
+        </table>
+    </section>
+
+    <div class="toasts">
+        <template x-for="toast in toasts" :key="toast.id">
+            <div class="toast" :class="'toast-' + toast.kind" x-text="toast.text"></div>
+        </template>
+    </div>
+</main>
+
+<script>
+    function bookingDetail() {
+        return {
+            bookingId: '',
+            detail: null,
+            error: null,
+            driverId: 'driver-' + (10 + Math.floor(Math.random() * 90)),
+            reason: 'Customer changed plans',
+            toasts: [],
+            lastToastId: 0,
+
+            init() {
+                this.bookingId = this.$el.dataset.bookingId;
+                this.refresh();
+            },
+
+            get view() {
+                return this.detail?.view;
+            },
+
+            // Polls every second with a chained setTimeout rather than setInterval: the next poll starts only once
+            // this one has answered, so slow answers (a Query waiting for a worker) never pile up.
+            async refresh() {
+                try {
+                    const response = await fetch('/api/bookings/' + encodeURIComponent(this.bookingId));
+                    const body = await response.json();
+                    if (!response.ok) {
+                        throw new Error(body.detail ?? response.statusText);
+                    }
+                    this.detail = body;
+                    this.error = null;
+                } catch (e) {
+                    this.error = 'Cannot load the booking: ' + e.message;
+                } finally {
+                    setTimeout(() => this.refresh(), 1000);
+                }
+            },
+
+            isAvailable(action) {
+                return this.view?.availableActions.includes(action) ?? false;
+            },
+
+            // Sends the action as an Update and waits for the workflow's answer.
+            async send(action, label, input = {}) {
+                const pending = this.toast('info', label + ': waiting for the workflow…');
+                try {
+                    const response = await fetch(
+                        '/api/bookings/' + encodeURIComponent(this.bookingId) + '/' + action,
+                        {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(input)});
+                    const result = await response.json();
+                    if (result.ok) {
+                        this.toast('success', label + ': ' + result.message);
+                    } else if (response.status === 409) {
+                        this.toast('error', 'Rejected by the workflow: ' + result.message);
+                    } else {
+                        this.toast('error', label + ' failed: ' + (result.detail ?? response.statusText));
+                    }
+                } catch (e) {
+                    this.toast('error', label + ' failed: ' + e.message);
+                } finally {
+                    this.dismiss(pending);
+                }
+            },
+
+            toast(kind, text) {
+                const toast = {id: ++this.lastToastId, kind, text};
+                this.toasts.push(toast);
+                if (kind !== 'info') {
+                    setTimeout(() => this.dismiss(toast), 6000);
+                }
+                return toast;
+            },
+
+            dismiss(toast) {
+                this.toasts = this.toasts.filter(other => other.id !== toast.id);
+            },
+
+            formatTime(iso) {
+                return iso ? new Date(iso).toLocaleTimeString() : '—';
+            },
+        };
+    }
+</script>
+</body>
+</html>

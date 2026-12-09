@@ -1,0 +1,12 @@
+# Temporal Cloud: activate with SPRING_PROFILES_ACTIVE=cloud.
+spring:
+  temporal:
+    connection:
+      target: ${TEMPORAL_ADDRESS}
+      api-key: ${TEMPORAL_API_KEY}
+      enable-https: true
+    namespace: ${TEMPORAL_NAMESPACE}
+
+booking:
+  frontend:
+    temporal-ui-base-url: ${TEMPORAL_UI_BASE_URL:https://cloud.temporal.io}

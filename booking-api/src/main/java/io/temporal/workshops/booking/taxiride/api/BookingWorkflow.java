@@ -1,0 +1,56 @@
+package io.temporal.workshops.booking.taxiride.api;
+
+import io.temporal.workflow.QueryMethod;
+import io.temporal.workflow.UpdateMethod;
+import io.temporal.workflow.UpdateValidatorMethod;
+import io.temporal.workflow.WorkflowInterface;
+import io.temporal.workflow.WorkflowMethod;
+
+/**
+ * Durable booking of a taxi ride: one workflow execution per booking, from request to completion or cancellation.
+ *
+ * <p><b>Updates with validators, not Signals.</b> Operator actions are Updates: the caller waits for the result and
+ * gets the new status back. Each Update has a validator that runs before anything is written to the history. When the
+ * transition is not allowed, the validator throws, the caller receives the message, and the history stays untouched.
+ * A Signal could not do that: it is fire-and-forget, always recorded, and gives no answer to the sender.
+ *
+ * <p><b>Query vs visibility.</b> The {@link #view()} Query reads the live state of one running workflow; it needs a
+ * worker to answer. Listing and filtering many bookings goes through visibility instead, using the
+ * {@link Bookings#BOOKING_STATUS} search attribute: it is served by the Temporal server alone, but it is eventually
+ * consistent.
+ */
+@WorkflowInterface
+public interface BookingWorkflow {
+    /** Runs the whole booking and returns its final status, {@code COMPLETED} or {@code CANCELLED}. */
+    @WorkflowMethod
+    BookingStatus book(BookingRequest request);
+
+    /** Current state of the booking; read-only, never recorded in the history. */
+    @QueryMethod
+    BookingView view();
+
+    @UpdateMethod
+    BookingStatus driverAssigned(String driverId);
+
+    @UpdateValidatorMethod(updateName = "driverAssigned")
+    void validateDriverAssigned(String driverId);
+
+    @UpdateMethod
+    BookingStatus pickUp();
+
+    @UpdateValidatorMethod(updateName = "pickUp")
+    void validatePickUp();
+
+    @UpdateMethod
+    BookingStatus dropOff();
+
+    @UpdateValidatorMethod(updateName = "dropOff")
+    void validateDropOff();
+
+    /** Starts the compensations and returns {@code CANCELLED} only once they are all done. */
+    @UpdateMethod
+    BookingStatus cancel(String reason);
+
+    @UpdateValidatorMethod(updateName = "cancel")
+    void validateCancel(String reason);
+}

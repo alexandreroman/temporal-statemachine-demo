@@ -1,0 +1,8 @@
+# Temporal Cloud: activate with SPRING_PROFILES_ACTIVE=cloud and set the three environment variables.
+spring:
+  temporal:
+    connection:
+      target: ${TEMPORAL_ADDRESS}
+      api-key: ${TEMPORAL_API_KEY}
+      enable-https: true
+    namespace: ${TEMPORAL_NAMESPACE}

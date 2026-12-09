@@ -1,0 +1,36 @@
+# Temporal dev server for local development only — NOT for production.
+# Runs the Temporal server, an in-memory database, and the Web UI in a
+# single process: removing the container wipes every booking.
+#
+# The custom search attribute `BookingStatus` is registered at startup:
+# the workflow upserts it on every transition and the frontend filters
+# bookings with visibility queries such as `BookingStatus='CONFIRMED'`.
+#
+# The worker and the frontend run on the host and connect to
+# `localhost:7233`, namespace `default`. In a Casper worktree,
+# `scripts/casper-setup.sh` remaps the host ports in a generated
+# `compose.override.yaml`.
+
+services:
+  temporal:
+    image: temporalio/temporal:1.10.1
+    command:
+      - server
+      - start-dev
+      - --ip
+      - 0.0.0.0
+      - --search-attribute
+      - BookingStatus=Keyword
+    ports:
+      - "7233:7233"  # gRPC endpoint for workers and clients
+      - "8233:8233"  # Web UI — http://localhost:8233
+    healthcheck:
+      test: ["CMD-SHELL", "temporal operator cluster health"]
+      interval: 10s
+      timeout: 10s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+    restart: unless-stopped

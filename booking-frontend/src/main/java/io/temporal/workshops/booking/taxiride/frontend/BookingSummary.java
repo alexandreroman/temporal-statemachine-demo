@@ -1,0 +1,20 @@
+package io.temporal.workshops.booking.taxiride.frontend;
+
+import java.time.Instant;
+
+import io.temporal.workshops.booking.taxiride.api.BookingStatus;
+
+/**
+ * One row of the booking list, built from visibility data only (memo and search attributes).
+ *
+ * @param bookingStatus   value of the {@code BookingStatus} search attribute, {@code null} until the workflow sets it
+ * @param executionStatus Temporal execution status, e.g. {@code Running} or {@code Completed}
+ */
+record BookingSummary(
+        String bookingId,
+        String customerName,
+        Instant pickupTime,
+        BookingStatus bookingStatus,
+        String executionStatus,
+        Instant startedAt) {
+}

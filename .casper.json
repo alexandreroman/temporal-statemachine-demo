@@ -1,0 +1,9 @@
+{
+  "workspace": {
+    "scripts": {
+      "setup": "scripts/casper-setup.sh",
+      "teardown": "make infra-down",
+      "run": "make dev"
+    }
+  }
+}

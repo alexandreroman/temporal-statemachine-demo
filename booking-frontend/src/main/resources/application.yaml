@@ -1,0 +1,22 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  application:
+    name: booking-frontend
+  mvc:
+    problemdetails:
+      enabled: true
+  temporal:
+    connection:
+      target: 127.0.0.1:7233
+    namespace: default
+    # The frontend is a Temporal client only: workflows and activities run in booking-worker.
+    start-workers: false
+
+# The only place these settings are defined: FrontendProperties declares no defaults of its own.
+booking:
+  frontend:
+    temporal-ui-base-url: http://localhost:8233
+    stuck-after: 2m
+    list-limit: 50
