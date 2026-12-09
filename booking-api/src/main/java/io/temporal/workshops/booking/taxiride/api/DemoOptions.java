@@ -1,0 +1,26 @@
+package io.temporal.workshops.booking.taxiride.api;
+
+import java.time.Duration;
+
+/**
+ * Failure injection for the live demo, carried in the request so every booking can show a different scenario.
+ *
+ * @param supplierRejects          the supplier refuses the reservation (non-retryable failure)
+ * @param paymentTransientFailures how many payment attempts fail before one succeeds (retried by Temporal)
+ * @param activityLatency          simulated duration of each activity; {@code null} means the default
+ */
+public record DemoOptions(boolean supplierRejects, int paymentTransientFailures, Duration activityLatency) {
+
+    private static final Duration DEFAULT_ACTIVITY_LATENCY = Duration.ofMillis(500);
+
+    public DemoOptions {
+        if (activityLatency == null) {
+            activityLatency = DEFAULT_ACTIVITY_LATENCY;
+        }
+    }
+
+    /** Happy path: no injected failure, a short latency so steps are visible in the UI. */
+    public static DemoOptions defaults() {
+        return new DemoOptions(false, 0, DEFAULT_ACTIVITY_LATENCY);
+    }
+}
