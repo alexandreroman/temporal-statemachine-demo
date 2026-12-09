@@ -22,11 +22,31 @@ import io.temporal.workshops.booking.taxiride.api.BookingStatus;
 
 class BookingTransitionsTest {
     @Test
-    void rejectionListsEveryStatusLeadingToTheTarget() {
+    void rejectionListsTheActionsAllowedNow() {
+        assertThatIllegalStateException()
+                .isThrownBy(() -> BookingTransitions.checkAllowed(
+                        BookingStatus.DRIVER_ASSIGNED, BookingAction.ASSIGN_DRIVER))
+                .withMessage("Cannot assign a driver: booking is DRIVER_ASSIGNED. Allowed now: PICK_UP, CANCEL.");
         assertThatIllegalStateException()
                 .isThrownBy(() -> BookingTransitions.checkAllowed(BookingStatus.PICKED_UP, BookingAction.CANCEL))
-                .withMessage("Cannot cancel: booking is PICKED_UP, expected one of REQUESTED, CONFIRMED, "
-                        + "DRIVER_ASSIGNED");
+                .withMessage("Cannot cancel: booking is PICKED_UP. Allowed now: DROP_OFF.");
+    }
+
+    @Test
+    void rejectionInAFinalStatusSaysSo() {
+        assertThatIllegalStateException()
+                .isThrownBy(() -> BookingTransitions.checkAllowed(BookingStatus.COMPLETED, BookingAction.CANCEL))
+                .withMessage("Cannot cancel: booking is COMPLETED, a final status.");
+        assertThatIllegalStateException()
+                .isThrownBy(() -> BookingTransitions.checkAllowed(BookingStatus.CANCELLED, BookingAction.PICK_UP))
+                .withMessage("Cannot pick up: booking is CANCELLED, a final status.");
+    }
+
+    @Test
+    void rejectionBeforeTheFirstStatusSaysTheBookingHasNotStarted() {
+        assertThatIllegalStateException()
+                .isThrownBy(() -> BookingTransitions.checkAllowed(null, BookingAction.CANCEL))
+                .withMessage("Cannot cancel: the booking has not started yet");
     }
 
     @Test

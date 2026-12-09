@@ -4,19 +4,22 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="|${title} · Taxi Booking demo|">Taxi Booking demo</title>
-    <!-- WebJars served from the classpath; webjars-locator-lite resolves these version-less URLs. -->
-    <link rel="stylesheet" th:href="@{/webjars/purecss/build/pure-min.css}">
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
     <link rel="stylesheet" th:href="@{/css/app.css}">
-    <!-- Deferred: it starts once the page is parsed, after the inline scripts that define the components. -->
+    <!-- WebJar served from the classpath; webjars-locator-lite resolves this version-less URL. Deferred: it starts
+         once the page is parsed, after the inline scripts that define the components. -->
     <script defer th:src="@{/webjars/alpinejs/dist/cdn.min.js}"></script>
 </head>
 <body>
-<header th:fragment="header" class="header">
-    <a th:href="@{/}" class="title">Taxi Booking demo</a>
-    <nav>
-        <a th:href="@{/}" class="pure-button">Bookings</a>
-        <a th:href="@{/bookings/new}" class="pure-button pure-button-primary">New booking</a>
-    </nav>
+<!-- No navigation menu: the breadcrumb in each page hero leads back to the list, the list leads everywhere else. -->
+<header th:fragment="header" class="site-header">
+    <div class="container site-header-row">
+        <a th:href="@{/}" class="brand">
+            <!-- Decorative (empty alt): the link text already names the app. -->
+            <img class="brand-icon" th:src="@{/favicon.svg}" alt="" width="32" height="32">
+            Taxi Booking demo
+        </a>
+    </div>
 </header>
 </body>
 </html>

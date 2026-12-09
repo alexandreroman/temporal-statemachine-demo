@@ -4,158 +4,225 @@
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
 
-<main class="page" x-data="bookingDetail()" th:data-booking-id="${bookingId}">
-    <div class="toolbar">
-        <h1>Booking <span class="mono" x-text="bookingId"></span></h1>
-        <span class="badge badge-large" x-show="view" x-cloak
-              :class="'badge-' + view?.status" x-text="view?.status"></span>
-        <a class="pure-button" target="_blank" rel="noopener" x-show="detail" x-cloak
-           :href="detail?.temporalUiUrl">Open in Temporal UI</a>
+<main x-data="bookingDetail()" th:data-booking-id="${bookingId}">
+    <div class="hero">
+        <div class="container">
+            <nav class="breadcrumb" aria-label="Breadcrumb">
+                <ol>
+                    <li><a th:href="@{/}">Bookings</a></li>
+                    <li class="mono" aria-current="page" th:text="${bookingId}"></li>
+                </ol>
+            </nav>
+            <div class="hero-title">
+                <h1>Booking <span class="mono" th:text="${bookingId}"></span></h1>
+                <span class="badge badge-large" x-show="view" x-cloak
+                      :class="'badge-' + view?.status" x-text="view?.status"></span>
+                <a class="btn btn-on-dark hero-end" target="_blank" rel="noopener" x-show="detail" x-cloak
+                   :href="detail?.temporalUiUrl">Open in Temporal UI</a>
+            </div>
+            <p class="lede" x-show="!detail">Loading booking…</p>
+            <p class="lede" x-show="view" x-cloak x-text="rideSummary()"></p>
+        </div>
     </div>
 
-    <p class="banner banner-error" x-show="error" x-text="error" x-cloak></p>
-    <!-- The Query needs a worker; describe() does not. With the worker stopped, this banner shows up while the
-         execution status and the pending activities below keep updating. -->
-    <p class="banner banner-warning" x-show="detail?.viewError" x-text="detail?.viewError" x-cloak></p>
+    <div class="container page-body">
+        <p class="banner banner-error" x-show="error" x-cloak>
+            <span x-text="error"></span> — the page keeps retrying.
+        </p>
+        <!-- The Query needs a worker; describe() does not. With the worker stopped, this banner shows up while the
+             execution status and the pending activities below keep updating. -->
+        <p class="banner banner-warning" x-show="detail?.viewError" x-text="detail?.viewError" x-cloak></p>
 
-    <section class="facts" x-show="detail" x-cloak>
-        <div><span class="label">Execution</span> <span x-text="detail?.executionStatus"></span></div>
-        <div><span class="label">Customer</span> <span x-text="view?.request.customerName ?? '—'"></span></div>
-        <div>
-            <span class="label">Ride</span>
-            <span x-text="view
-                          ? (view.request.pickupAddress ?? '') + ' → ' + (view.request.dropoffAddress ?? '')
-                          : '—'"></span>
-        </div>
-        <div><span class="label">Pickup</span> <span x-text="formatTime(view?.request.pickupTime)"></span></div>
-        <div>
-            <span class="label">Driver deadline</span>
-            <span x-text="formatTime(detail?.driverDeadline)"></span>
-        </div>
-        <div><span class="label">Driver</span> <span class="mono" x-text="view?.driverId ?? '—'"></span></div>
-    </section>
-
-    <!-- Drawn from the workflow's own transition table, sent by the view() Query: the page knows no state and no
-         transition, so a change to the table in the workflow shows up here without touching the frontend. -->
-    <section class="panel" x-show="detail?.stateDiagram" x-cloak>
-        <h2>State machine</h2>
-        <!-- x-for cannot run inside <svg> (its <template> becomes an SVG element with no content), so
-             stateDiagramSvg() builds the markup. HTML lowercases attribute names: .camel restores viewBox. -->
-        <svg class="state-diagram" role="img" aria-label="Booking state machine"
-             :view-box.camel="stateDiagramViewBox()" x-html="stateDiagramSvg()"></svg>
-        <ul class="state-legend">
-            <li><span class="legend-line"></span> Operator action, sent as an Update</li>
-            <li><span class="legend-line legend-workflow"></span> Taken by the workflow itself: activities or
-                compensations done</li>
-            <li><span class="legend-line legend-taken"></span> Path taken by this booking</li>
-            <li><span class="legend-line legend-available"></span> Available now</li>
-            <li><span class="legend-current"></span> Current state</li>
-        </ul>
-    </section>
-
-    <!-- All four buttons stay enabled on purpose: the workflow decides, not the page. The ones listed in the
-         view's availableActions are highlighted; any other one is rejected by the workflow's Update validator. -->
-    <section class="panel">
-        <h2>Actions</h2>
-        <div class="actions pure-form">
-            <div class="action">
-                <input x-model="driverId" aria-label="Driver ID">
-                <button type="button" class="pure-button"
-                        :class="{ 'pure-button-primary': isAvailable('ASSIGN_DRIVER') }"
-                        @click="send('ASSIGN_DRIVER', 'Assign driver', {driverId})">Assign driver</button>
-            </div>
-            <div class="action">
-                <button type="button" class="pure-button" :class="{ 'pure-button-primary': isAvailable('PICK_UP') }"
+        <!-- All four buttons stay enabled on purpose: the workflow decides, not the page. The ones listed in the
+             view's availableActions are highlighted; any other one is rejected by the workflow's Update validator. -->
+        <section class="control-box" aria-labelledby="actions-title">
+            <h2 id="actions-title">Actions</h2>
+            <div class="actions">
+                <button type="button" class="btn" :class="{ 'btn-primary': isAvailable('ASSIGN_DRIVER') }"
+                        @click="openDialog($refs.assignDialog, $el)">Assign driver</button>
+                <button type="button" class="btn" :class="{ 'btn-primary': isAvailable('PICK_UP') }"
                         @click="send('PICK_UP', 'Pick up')">Pick up</button>
-            </div>
-            <div class="action">
-                <button type="button" class="pure-button" :class="{ 'pure-button-primary': isAvailable('DROP_OFF') }"
+                <button type="button" class="btn" :class="{ 'btn-primary': isAvailable('DROP_OFF') }"
                         @click="send('DROP_OFF', 'Drop off')">Drop off</button>
+                <button type="button" class="btn" :class="{ 'btn-primary': isAvailable('CANCEL') }"
+                        @click="openDialog($refs.cancelDialog, $el)">Cancel</button>
             </div>
-            <div class="action">
-                <input x-model="reason" aria-label="Cancellation reason">
-                <button type="button" class="pure-button" :class="{ 'pure-button-primary': isAvailable('CANCEL') }"
-                        @click="send('CANCEL', 'Cancel', {reason})">Cancel</button>
+            <p class="note">
+                Highlighted actions are the ones the workflow allows now; the others are sent anyway and the workflow
+                rejects them.
+            </p>
+        </section>
+
+        <section class="card" x-show="detail" x-cloak aria-labelledby="summary-title">
+            <h2 id="summary-title">Summary</h2>
+            <!-- Same labels as the new-booking form, so the operator recognises what was typed there. -->
+            <dl class="facts">
+                <div>
+                    <dt>Customer</dt>
+                    <dd x-text="view?.request.customerName ?? '—'"></dd>
+                </div>
+                <div>
+                    <dt>Pickup address</dt>
+                    <dd x-text="view?.request.pickupAddress ?? '—'"></dd>
+                </div>
+                <div>
+                    <dt>Drop-off address</dt>
+                    <dd x-text="view?.request.dropoffAddress ?? '—'"></dd>
+                </div>
+                <div>
+                    <dt>Pickup time</dt>
+                    <dd class="time" x-text="formatTime(view?.request.pickupTime)"></dd>
+                </div>
+                <div>
+                    <dt>Driver deadline</dt>
+                    <dd class="time" x-text="formatTime(detail?.driverDeadline)"></dd>
+                </div>
+                <div>
+                    <dt>Driver</dt>
+                    <dd class="mono" x-text="view?.driverId ?? '—'"></dd>
+                </div>
+                <div>
+                    <dt>Execution</dt>
+                    <dd x-text="detail?.executionStatus"></dd>
+                </div>
+            </dl>
+        </section>
+
+        <section class="card alert alert-error" x-show="view?.failureReason" x-cloak>
+            <h2>Failure reason</h2>
+            <p x-text="view?.failureReason"></p>
+        </section>
+
+        <section class="card alert alert-warning" x-show="view?.compensations?.length" x-cloak>
+            <h2>Compensations</h2>
+            <ol>
+                <template x-for="compensation in view?.compensations ?? []" :key="compensation">
+                    <li class="mono" x-text="compensation"></li>
+                </template>
+            </ol>
+        </section>
+
+        <!-- Drawn from the workflow's own transition table, sent by the view() Query: the page knows no state and no
+             transition, so a change to the table in the workflow shows up here without touching the frontend. -->
+        <section class="card" x-show="detail?.stateDiagram" x-cloak>
+            <h2>State machine</h2>
+            <!-- The diagram scales to the card from 760 px up; on phones it keeps a fixed 960 px width and scrolls
+                 sideways: shrunk to fit, its labels would be too small to read. -->
+            <div class="diagram-scroll">
+                <!-- x-for cannot run inside <svg> (its <template> becomes an SVG element with no content), so
+                     stateDiagramSvg() builds the markup and renderStateDiagram() writes it. HTML lowercases attribute
+                     names: .camel restores viewBox. -->
+                <svg class="state-diagram" role="img" aria-label="Booking state machine"
+                     :view-box.camel="stateDiagramViewBox()" x-effect="renderStateDiagram($el)"></svg>
             </div>
-        </div>
-    </section>
+            <ul class="state-legend">
+                <li><span class="legend-line"></span> Operator action, sent as an Update</li>
+                <li><span class="legend-line legend-workflow"></span> Taken by the workflow itself: activities or
+                    compensations done</li>
+                <li><span class="legend-line legend-taken"></span> Path taken by this booking</li>
+                <li><span class="legend-line legend-available"></span> Available now</li>
+                <li><span class="legend-current"></span> Current state</li>
+            </ul>
+        </section>
 
-    <section class="panel" x-show="detail?.pendingActivities?.length" x-cloak>
-        <h2>Pending activities</h2>
-        <table class="pure-table pure-table-horizontal">
-            <thead>
-            <tr>
-                <th>Activity</th>
-                <th>State</th>
-                <th>Attempt</th>
-                <th>Last failure</th>
-                <th>Next attempt</th>
-            </tr>
-            </thead>
-            <tbody>
-            <template x-for="activity in detail?.pendingActivities ?? []" :key="activity.type">
-                <tr>
-                    <td class="mono" x-text="activity.type"></td>
-                    <td x-text="activity.state"></td>
-                    <td x-text="activity.attempt"></td>
-                    <td class="failure" x-text="activity.lastFailure ?? '—'"></td>
-                    <td x-text="formatTime(activity.nextAttemptTime)"></td>
-                </tr>
-            </template>
-            </tbody>
-        </table>
-    </section>
+        <section class="card" x-show="detail?.pendingActivities?.length" x-cloak>
+            <h2>Pending activities</h2>
+            <div class="table-scroll">
+                <table class="table table-stack">
+                    <thead>
+                    <tr>
+                        <th>Activity</th>
+                        <th>State</th>
+                        <th>Attempt</th>
+                        <th>Last failure</th>
+                        <th>Next attempt</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <template x-for="activity in detail?.pendingActivities ?? []" :key="activity.type">
+                        <tr>
+                            <td data-label="Activity" class="mono" x-text="activity.type"></td>
+                            <td data-label="State" x-text="activity.state"></td>
+                            <td data-label="Attempt" x-text="activity.attempt"></td>
+                            <td data-label="Last failure" class="failure cell-wrap"
+                                x-text="activity.lastFailure ?? '—'"></td>
+                            <td data-label="Next attempt" class="time"
+                                x-text="formatTime(activity.nextAttemptTime)"></td>
+                        </tr>
+                    </template>
+                    </tbody>
+                </table>
+            </div>
+        </section>
 
-    <section class="panel" x-show="view?.failureReason" x-cloak>
-        <h2>Failure reason</h2>
-        <p class="failure" x-text="view?.failureReason"></p>
-    </section>
+        <section class="card" x-show="view" x-cloak>
+            <h2>Timeline</h2>
+            <ol class="timeline">
+                <template x-for="(transition, index) in view?.timeline ?? []" :key="index">
+                    <li class="timeline-item">
+                        <!-- The badge class only sets --status-color, which the dot uses as its fill. -->
+                        <span class="timeline-dot" :class="'badge-' + transition.to" aria-hidden="true"></span>
+                        <div class="timeline-head">
+                            <span class="time" x-text="formatTime(transition.at)"></span>
+                            <span class="badge" x-show="transition.from" :class="'badge-' + transition.from"
+                                  x-text="transition.from"></span>
+                            <!-- One unit, so a narrow screen never leaves the arrow at the end of a line. -->
+                            <span class="timeline-to">
+                                <span x-show="transition.from">→</span>
+                                <span class="badge" :class="'badge-' + transition.to" x-text="transition.to"></span>
+                            </span>
+                        </div>
+                        <p class="timeline-reason" x-text="transition.reason"></p>
+                    </li>
+                </template>
+            </ol>
+        </section>
+    </div>
 
-    <section class="panel" x-show="view?.compensations?.length" x-cloak>
-        <h2>Compensations</h2>
-        <ol>
-            <template x-for="compensation in view?.compensations ?? []" :key="compensation">
-                <li class="mono" x-text="compensation"></li>
-            </template>
-        </ol>
-    </section>
+    <!-- Native modal dialogs: showModal() traps focus and Escape closes them. A form with method="dialog" closes its
+         dialog on submit, after the browser has checked the required field, so @submit only has to send the action.
+         autofocus puts the cursor in the field on open; @close gives focus back to the button that opened it. -->
+    <dialog class="dialog" x-ref="assignDialog" aria-labelledby="assign-title" @close="restoreFocus()">
+        <form method="dialog" @submit="send('ASSIGN_DRIVER', 'Assign driver', {driverId})">
+            <h2 id="assign-title">Assign a driver</h2>
+            <div class="field">
+                <label for="driverId">Driver ID</label>
+                <input id="driverId" class="input" x-model="driverId" required autofocus>
+            </div>
+            <div class="dialog-footer">
+                <button type="button" class="btn" @click="$refs.assignDialog.close()">Close</button>
+                <button type="submit" class="btn btn-primary">Assign driver</button>
+            </div>
+        </form>
+    </dialog>
 
-    <section class="panel" x-show="view" x-cloak>
-        <h2>Timeline</h2>
-        <table class="pure-table pure-table-horizontal">
-            <thead>
-            <tr>
-                <th>Time</th>
-                <th>Transition</th>
-                <th>Reason</th>
-            </tr>
-            </thead>
-            <tbody>
-            <template x-for="(transition, index) in view?.timeline ?? []" :key="index">
-                <tr>
-                    <td x-text="formatTime(transition.at)"></td>
-                    <td>
-                        <span class="badge" x-show="transition.from" :class="'badge-' + transition.from"
-                              x-text="transition.from"></span>
-                        <span x-show="transition.from">→</span>
-                        <span class="badge" :class="'badge-' + transition.to" x-text="transition.to"></span>
-                    </td>
-                    <td x-text="transition.reason"></td>
-                </tr>
-            </template>
-            </tbody>
-        </table>
-    </section>
+    <dialog class="dialog" x-ref="cancelDialog" aria-labelledby="cancel-title" @close="restoreFocus()">
+        <form method="dialog" @submit="send('CANCEL', 'Cancel', {reason})">
+            <h2 id="cancel-title">Cancel the booking</h2>
+            <div class="field">
+                <label for="reason">Reason</label>
+                <input id="reason" class="input" x-model="reason" required autofocus>
+            </div>
+            <div class="dialog-footer">
+                <button type="button" class="btn" @click="$refs.cancelDialog.close()">Keep booking</button>
+                <button type="submit" class="btn btn-primary">Cancel booking</button>
+            </div>
+        </form>
+    </dialog>
 
-    <div class="toasts">
+    <div class="toasts" role="status" aria-live="polite">
         <template x-for="toast in toasts" :key="toast.id">
-            <div class="toast" :class="'toast-' + toast.kind" x-text="toast.text"></div>
+            <div class="toast" :class="'toast-' + toast.kind">
+                <span class="spinner" x-show="toast.kind === 'info'" aria-hidden="true"></span>
+                <span x-text="toast.text"></span>
+            </div>
         </template>
     </div>
 </main>
 
 <script>
-    // The SVG markup is built as text, so every value from the server is escaped before it goes in.
+    // The SVG markup is built as text, so every value from the server is escaped (text) or coerced to a number
+    // (coordinates and sizes) before it goes in.
     function escapeXml(value) {
         return String(value)
             .replaceAll('&', '&amp;')
@@ -170,17 +237,24 @@
             + ` markerWidth="10" markerHeight="10" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z"/></marker>`;
     }
 
+    // Rings drawn 5 px outside the current state's box: a static navy ring carries the meaning (it contrasts with
+    // white, yellow alone would not), a yellow halo pulses around it. They sit outside the node's <g> so the node
+    // rules (box fill and stroke) do not apply to them.
+    function currentRingsSvg(node, width, height) {
+        const x = Number(node.x ?? 0);
+        const y = Number(node.y ?? 0);
+        const geometry = `x="${x - 5}" y="${y - 5}" width="${width + 10}" height="${height + 10}" rx="12"`;
+        return `<rect class="sm-pulse" ${geometry}/><rect class="sm-ring" ${geometry}/>`;
+    }
+
     // The JSON leaves out default values (false, 0, null, empty lists): a missing field counts as its default.
     function stateNodeSvg(node, width, height) {
-        const x = node.x ?? 0;
-        const y = node.y ?? 0;
+        const x = Number(node.x ?? 0);
+        const y = Number(node.y ?? 0);
         const classes = ['sm-node'];
         if (node.visited) {
             // The badge class only sets --status-color, which the visited box uses as its fill.
             classes.push('sm-visited', 'badge-' + node.status);
-        }
-        if (node.current) {
-            classes.push('sm-current');
         }
         return `<g class="${escapeXml(classes.join(' '))}">`
             + `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="8"/>`
@@ -203,12 +277,15 @@
     }
 
     function stateLabelSvg(edge) {
-        const x = edge.labelX ?? 0;
-        const y = edge.labelY ?? 0;
+        const x = Number(edge.labelX ?? 0);
+        const y = Number(edge.labelY ?? 0);
         return `<text class="sm-label" x="${x}" y="${y}">${escapeXml(edge.action ?? '')}</text>`;
     }
 
     function bookingDetail() {
+        // Last markup written into the diagram; outside the returned object so Alpine does not make it reactive.
+        let renderedDiagram = '';
+
         return {
             bookingId: '',
             detail: null,
@@ -217,6 +294,7 @@
             reason: 'Customer changed plans',
             toasts: [],
             lastToastId: 0,
+            dialogTrigger: null,
 
             init() {
                 this.bookingId = this.$el.dataset.bookingId;
@@ -245,13 +323,33 @@
                 }
             },
 
+            // The viewBox is 24 px larger than the server's drawing on each side, so the current state's ring and its
+            // pulsing halo (up to 18 px beyond the box) are never clipped at the edges.
             stateDiagramViewBox() {
                 const diagram = this.detail?.stateDiagram;
-                return diagram ? `0 0 ${diagram.width ?? 0} ${diagram.height ?? 0}` : false;
+                if (!diagram) {
+                    return false;
+                }
+                const padding = 24;
+                const width = Number(diagram.width ?? 0) + 2 * padding;
+                const height = Number(diagram.height ?? 0) + 2 * padding;
+                return `${-padding} ${-padding} ${width} ${height}`;
             },
 
-            // Arrows first, then boxes, then labels, so a label is never hidden. Highlighted arrows come last
-            // among the arrows: where two arrows overlap, the taken or available one stays visible.
+            // The page polls every second and each poll replaces `detail`. Rewriting innerHTML every time (as x-html
+            // does) would restart the pulse animation each second and make it stutter, so the markup is written only
+            // when it differs from the last one.
+            renderStateDiagram(svg) {
+                const markup = this.stateDiagramSvg();
+                if (markup !== renderedDiagram) {
+                    svg.innerHTML = markup;
+                    renderedDiagram = markup;
+                }
+            },
+
+            // The current state's rings first, so the arrows ending there keep their tips visible; then arrows, boxes
+            // and labels, so a label is never hidden. Highlighted arrows come last among the arrows: where two arrows
+            // overlap, the taken or available one stays visible.
             stateDiagramSvg() {
                 const diagram = this.detail?.stateDiagram;
                 if (!diagram) {
@@ -263,13 +361,37 @@
                     ...allEdges.filter(edge => edge.taken && !edge.available),
                     ...allEdges.filter(edge => edge.available),
                 ];
-                const nodeWidth = diagram.nodeWidth ?? 0;
-                const nodeHeight = diagram.nodeHeight ?? 0;
+                const nodes = diagram.nodes ?? [];
+                const nodeWidth = Number(diagram.nodeWidth ?? 0);
+                const nodeHeight = Number(diagram.nodeHeight ?? 0);
                 const markers = ['sm-arrow', 'sm-arrow-taken', 'sm-arrow-available'].map(arrowMarker);
+                const currentNodes = nodes.filter(node => node.current);
                 return '<defs>' + markers.join('') + '</defs>'
+                    + currentNodes.map(node => currentRingsSvg(node, nodeWidth, nodeHeight)).join('')
                     + edges.map(stateEdgeSvg).join('')
-                    + (diagram.nodes ?? []).map(node => stateNodeSvg(node, nodeWidth, nodeHeight)).join('')
+                    + nodes.map(node => stateNodeSvg(node, nodeWidth, nodeHeight)).join('')
                     + edges.filter(edge => edge.action).map(stateLabelSvg).join('');
+            },
+
+            // Plain text for the hero lede, e.g. "Bob Durand, Grand Hotel → Convention Center".
+            rideSummary() {
+                const request = this.view?.request;
+                if (!request) {
+                    return '';
+                }
+                return (request.customerName ?? '—') + ', '
+                    + (request.pickupAddress ?? '') + ' → ' + (request.dropoffAddress ?? '');
+            },
+
+            openDialog(dialog, trigger) {
+                this.dialogTrigger = trigger;
+                dialog.showModal();
+            },
+
+            // Browsers differ on where focus lands when a dialog closes: put it back on the button that opened it.
+            restoreFocus() {
+                this.dialogTrigger?.focus();
+                this.dialogTrigger = null;
             },
 
             isAvailable(action) {

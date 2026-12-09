@@ -46,20 +46,33 @@ final class BookingTransitions {
 
     /**
      * Rejects an action that the current status does not accept, with a message meant to be shown as-is to the
-     * operator.
+     * operator. The message lists the actions the booking accepts now rather than the status the rejected action
+     * needed: an operator wants to know what to do next, and a required status reads like the workflow's next step.
+     * The actions keep their {@link BookingAction} names, the labels of the arrows in the UI's state diagram.
      *
      * @throws IllegalStateException if the transition is not allowed
      */
     static void checkAllowed(BookingStatus current, BookingAction action) {
-        var target = targetOf(action);
-        if (isAllowed(current, target)) {
+        if (isAllowed(current, targetOf(action))) {
             return;
         }
-        if (current == CANCELLING) {
-            throw new IllegalStateException("Cannot %s: a cancellation is in progress".formatted(describe(action)));
+        var actionText = describe(action);
+        if (current == null) {
+            throw new IllegalStateException("Cannot %s: the booking has not started yet".formatted(actionText));
         }
-        throw new IllegalStateException("Cannot %s: booking is %s, expected %s"
-                .formatted(describe(action), current, describeSources(target)));
+        // CANCELLING accepts no action either, but it is not final: the workflow moves it to CANCELLED on its own.
+        if (current == CANCELLING) {
+            throw new IllegalStateException("Cannot %s: a cancellation is in progress".formatted(actionText));
+        }
+        var allowedNow = availableActions(current);
+        if (allowedNow.isEmpty()) {
+            throw new IllegalStateException("Cannot %s: booking is %s, a final status.".formatted(actionText, current));
+        }
+        var allowedNames = allowedNow.stream()
+                .map(BookingAction::name)
+                .toList();
+        throw new IllegalStateException("Cannot %s: booking is %s. Allowed now: %s."
+                .formatted(actionText, current, String.join(", ", allowedNames)));
     }
 
     /** Actions accepted in the current status, in declaration order. */
@@ -114,17 +127,5 @@ final class BookingTransitions {
             case DROP_OFF -> "drop off";
             case CANCEL -> "cancel";
         };
-    }
-
-    /** "DRIVER_ASSIGNED", or "one of REQUESTED, CONFIRMED, DRIVER_ASSIGNED" when several statuses lead to target. */
-    private static String describeSources(BookingStatus target) {
-        var sources = Arrays.stream(BookingStatus.values())
-                .filter(status -> isAllowed(status, target))
-                .map(BookingStatus::name)
-                .toList();
-        if (sources.size() == 1) {
-            return sources.getFirst();
-        }
-        return "one of " + String.join(", ", sources);
     }
 }

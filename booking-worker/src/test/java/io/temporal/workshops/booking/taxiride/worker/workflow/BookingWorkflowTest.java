@@ -111,7 +111,7 @@ class BookingWorkflowTest {
 
         assertThat(rejection.getCause()).isInstanceOfSatisfying(ApplicationFailure.class, failure ->
                 assertThat(failure.getOriginalMessage())
-                        .isEqualTo("Cannot pick up: booking is CONFIRMED, expected DRIVER_ASSIGNED"));
+                        .isEqualTo("Cannot pick up: booking is CONFIRMED. Allowed now: ASSIGN_DRIVER, CANCEL."));
         assertThat(booking.view().status()).isEqualTo(CONFIRMED);
         // The validator rejected the Update before it was written: the history shows no trace of it.
         var history = client.fetchHistory(Bookings.workflowId(request.bookingId()));

@@ -1,114 +1,442 @@
-/* Taxi Booking demo: large type and strong contrast, readable on a projector. */
+/* Taxi Booking demo: travel-booking look (navy band, white cards, blue actions, yellow-framed control box),
+   large type and strong contrast so it stays readable from a 360 px phone to a projector. Plain CSS, no framework. */
+
+:root {
+    --navy: #003b95;
+    --navy-deep: #00224f;
+    --blue: #006ce4;
+    --blue-deep: #0057b8;
+    --blue-tint: #ebf3ff;
+    --yellow: #ffb700;
+    --ink: #1a1a1a;
+    --muted: #595959;
+    --line: #e7e7e7;
+    /* State box outline: between --line and --line-strong. */
+    --line-mid: #bdbdbd;
+    /* Control borders (inputs, chips, scenario cards) need a 3:1 contrast against white to be seen as controls;
+       --line is too faint for that. */
+    --line-strong: #868686;
+    --bg: #f5f5f5;
+    --surface: #fff;
+    --radius: 8px;
+    --radius-sm: 4px;
+    --shadow: 0 2px 8px rgb(26 26 26 / 16%);
+    --error: #c00e1a;
+    --error-ink: #8a0a12;
+    --error-tint: #fdecee;
+    --warning: #b45309;
+    --warning-ink: #5c4300;
+    --warning-tint: #fff4d6;
+    --success: #008234;
+    --on-dark-muted: rgb(255 255 255 / 85%);
+    /* Grey for a missing or unknown status: badge fallback, unvisited timeline dot, visited box without a rule. */
+    --status-fallback: #6b6b6b;
+    /* Arrows of the state diagram that are neither taken nor available, and their legend line (over 3:1 on white). */
+    --edge: #7a7a7a;
+    --font: BlinkMacSystemFont, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+/* ---- Reset ---- */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
 
 [x-cloak] {
     display: none !important;
 }
 
 html {
-    font-size: 20px;
+    font-size: 18px;
+}
+
+/* A projector is viewed from far away: bump every rem-based size at once. */
+@media (width >= 1200px) {
+    html {
+        font-size: 20px;
+    }
 }
 
 body {
     margin: 0;
-    color: #111;
-    background: #fff;
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    font-family: var(--font);
+    line-height: 1.5;
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+h1,
+h2,
+p {
+    margin: 0;
 }
 
 h1 {
-    margin: 0;
     font-size: 2rem;
+    line-height: 1.2;
 }
 
 h2 {
-    margin: 0 0 0.6rem;
-    font-size: 1.3rem;
+    margin-bottom: 0.8rem;
+    font-size: 1.2rem;
+}
+
+a {
+    color: var(--blue);
+}
+
+:focus-visible {
+    outline: 3px solid var(--blue);
+    outline-offset: 2px;
+}
+
+/* A blue ring would vanish on the navy bands. */
+.site-header :focus-visible,
+.hero :focus-visible {
+    outline-color: var(--yellow);
 }
 
 .mono,
 code {
-    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-family: var(--font-mono);
 }
 
-.header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.6rem 1.5rem;
-    background: #111;
+.time {
+    font-variant-numeric: tabular-nums;
 }
 
-.header .title {
+/* ---- Line wrapping ---- */
+
+/* Headings and the lede even out their line lengths; running text avoids a lone last word. Browsers without
+   text-wrap support just wrap as usual. */
+h1,
+h2,
+.lede {
+    text-wrap: balance;
+}
+
+p,
+dd,
+li,
+label,
+.preset-hint {
+    text-wrap: pretty;
+}
+
+/* Short tokens that read wrong when split: they move to the next line as a whole. */
+.btn,
+.badge,
+.chip,
+.breadcrumb li,
+.time,
+.mono {
+    white-space: nowrap;
+}
+
+/* ---- Page frame ---- */
+
+.container {
+    max-width: 1400px;
+    margin-inline: auto;
+    padding-inline: 1.5rem;
+}
+
+.site-header {
+    background: var(--navy);
     color: #fff;
-    font-size: 1.4rem;
+}
+
+.site-header-row {
+    padding-block: 0.75rem;
+}
+
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #fff;
+    font-size: 1.3rem;
     font-weight: 700;
     text-decoration: none;
 }
 
-.page {
-    max-width: 1400px;
-    margin: 0 auto;
-    padding: 1.2rem 1.5rem 4rem;
+.brand-icon {
+    flex: none;
+    width: 1.75rem;
+    height: 1.75rem;
 }
 
-.toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 1rem;
-    margin-bottom: 1rem;
-}
-
-.pure-button {
-    border-radius: 6px;
-    font-size: 0.9rem;
-}
-
-.pure-button-primary,
-.pure-button-active {
-    background: #0b4fd6;
+/* The hero continues the header colour; its bottom padding leaves room for the control box to overlap it. */
+.hero {
+    padding: 1.25rem 0 3rem;
+    background: var(--navy);
     color: #fff;
 }
 
-.filters,
-.presets {
+.hero h1 {
+    overflow-wrap: break-word;
+}
+
+.breadcrumb ol {
     display: flex;
     flex-wrap: wrap;
     gap: 0.4rem;
+    margin: 0 0 0.4rem;
+    padding: 0;
+    color: var(--on-dark-muted);
+    font-size: 0.85rem;
+    list-style: none;
 }
 
-.query {
-    font-size: 0.8rem;
+/* The "/" separator is decoration: the alt text after "/" (empty) keeps screen readers from announcing it. The
+   first declaration is the fallback for browsers without alt text in content. */
+.breadcrumb li + li::before {
+    margin-right: 0.4rem;
+    content: "/";
+    content: "/" / "";
 }
 
-.query code {
-    padding: 0.15rem 0.4rem;
-    background: #eef1f6;
-    border-radius: 4px;
+.breadcrumb a {
+    color: #fff;
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+}
+
+.lede {
+    margin-top: 0.5rem;
+    color: var(--on-dark-muted);
+    font-size: 1.05rem;
+}
+
+.hero-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+}
+
+.hero-end {
+    margin-left: auto;
+}
+
+/* A white ring keeps a blue or purple badge distinct from the navy behind it. */
+.hero .badge {
+    box-shadow: 0 0 0 2px #fff;
+}
+
+/* Flex with gap rather than sibling margins: elements hidden by x-show leave no stray space, and the first visible
+   one is always the one that overlaps the hero. Positioned so it paints above the hero's content. */
+.page-body,
+.stack {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.page-body {
+    position: relative;
+    margin-top: -1.5rem;
+    padding-bottom: 4rem;
+}
+
+/* Lets wide content (the state diagram, tables) scroll inside its card instead of widening the page. */
+.page-body > *,
+.stack > * {
+    min-width: 0;
+}
+
+/* ---- Components ---- */
+
+.control-box {
+    padding: 1rem 1.2rem;
+    border: 4px solid var(--yellow);
+    border-radius: var(--radius);
+    background: var(--surface);
+}
+
+.card {
+    padding: 1.2rem;
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+
+.card-flush {
+    padding: 0;
+    overflow: hidden;
+}
+
+/* One colour set per kind, shared by banners, alert cards and toasts: each draws a 4 px left bar in --tone. */
+.banner-error,
+.alert-error,
+.toast-error {
+    --tone: var(--error);
+    --tone-ink: var(--error-ink);
+    --tone-tint: var(--error-tint);
+}
+
+.banner-warning,
+.alert-warning {
+    --tone: var(--warning);
+    --tone-ink: var(--warning-ink);
+    --tone-tint: var(--warning-tint);
+}
+
+.toast-info {
+    --tone: var(--navy);
+}
+
+.toast-success {
+    --tone: var(--success);
+}
+
+.banner,
+.alert,
+.toast {
+    border-left: 4px solid var(--tone);
+}
+
+.alert h2 {
+    color: var(--tone-ink);
+}
+
+.alert ol {
+    margin: 0;
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.5rem;
+    padding: 0 1rem;
+    border: 1px solid var(--blue);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--blue);
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.btn:hover {
+    background: var(--blue-tint);
+}
+
+.btn-primary {
+    background: var(--blue);
+    color: #fff;
+}
+
+.btn-primary:hover {
+    border-color: var(--blue-deep);
+    background: var(--blue-deep);
+}
+
+.btn-on-dark {
+    border-color: #fff;
+    background: transparent;
+    color: #fff;
+}
+
+.btn-on-dark:hover {
+    background: var(--navy-deep);
+}
+
+.btn-large {
+    min-height: 3rem;
+    padding: 0 1.75rem;
+    font-size: 1.05rem;
+}
+
+.btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.btn:disabled:hover {
+    background: var(--surface);
+}
+
+.input {
+    width: 100%;
+    min-height: 2.5rem;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--ink);
+}
+
+.input:focus {
+    border-color: var(--blue);
+}
+
+.banner {
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius-sm);
+    background: var(--tone-tint);
+    color: var(--tone-ink);
+    font-weight: 600;
 }
 
 .note {
-    color: #444;
+    margin-top: 0.75rem;
+    color: var(--muted);
     font-size: 0.8rem;
 }
 
-.empty {
-    color: #444;
-    text-align: center;
+.failure {
+    color: var(--error-ink);
 }
 
-.bookings,
-.panel table {
+/* ---- Tables ---- */
+
+.table {
     width: 100%;
+    border-collapse: collapse;
 }
 
-.pure-table {
-    border-color: #999;
+/* Fallback for intermediate widths: the table scrolls inside its card rather than breaking IDs and times. */
+.table-scroll {
+    overflow-x: auto;
 }
 
-.pure-table thead {
-    background: #e4e7ec;
-    color: #111;
+.table th,
+.table td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+}
+
+/* Column names; the stacked phone layout shows the same names before each value. The font is set explicitly so a
+   label does not inherit the mono font of an ID cell. */
+.table th,
+.table-stack td[data-label]::before {
+    color: var(--muted);
+    font-family: var(--font);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-align: left;
+}
+
+/* Free text (a failure message) is the one column allowed to wrap; the minimum width keeps it from shrinking to
+   one word per line. */
+.table .cell-wrap {
+    min-width: 16rem;
+    white-space: normal;
 }
 
 .clickable {
@@ -116,125 +444,335 @@ code {
 }
 
 .clickable:hover {
-    background: #f2f5fa;
+    background: var(--blue-tint);
 }
 
-.banner {
-    padding: 0.7rem 1rem;
-    border-radius: 6px;
+.table td.empty {
+    padding: 2rem 1rem;
+    color: var(--muted);
+    text-align: center;
+}
+
+/* ---- List page ---- */
+
+.control-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.chips {
+    display: flex;
+    flex: 1 1 24rem;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.chip {
+    min-height: 2.25rem;
+    padding: 0 0.9rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.chip:hover {
+    background: var(--bg);
+}
+
+.chip[aria-pressed="true"] {
+    border-color: var(--blue);
+    background: var(--blue-tint);
+    color: var(--blue);
+}
+
+.page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.query {
+    margin-top: 0.9rem;
+    font-size: 0.8rem;
+}
+
+.query code {
+    padding: 0.1rem 0.4rem;
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    overflow-wrap: break-word;
+}
+
+/* ---- New booking page ---- */
+
+.presets {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.preset {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 0.8rem 1rem;
+    border: 2px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+}
+
+.preset:hover {
+    background: var(--bg);
+}
+
+.preset[aria-pressed="true"] {
+    border-color: var(--blue);
+    background: var(--blue-tint);
+}
+
+.preset-name {
+    font-weight: 700;
+}
+
+.preset-hint {
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 1.5rem;
+}
+
+/* Inputs sit at the bottom of their cell, so a long label does not push one input below its neighbour. */
+.field {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 0.35rem;
+}
+
+.field-full {
+    grid-column: 1 / -1;
+}
+
+.field label {
+    font-size: 0.9rem;
     font-weight: 600;
 }
 
-.banner-error {
-    background: #fde2e2;
-    color: #8a0000;
+.checkbox {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 2.75rem;
+    margin-bottom: 1rem;
+    font-weight: 600;
+    cursor: pointer;
 }
 
-.banner-warning {
-    background: #fff1c2;
-    color: #5c4300;
+.checkbox input {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+    accent-color: var(--blue);
+}
+
+.form-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.5rem;
+}
+
+/* ---- Detail page ---- */
+
+/* Buttons keep their natural width, aligned left. */
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+/* ---- Dialogs (native <dialog>, opened with showModal()) ---- */
+
+.dialog {
+    width: min(28rem, calc(100vw - 2rem));
+    padding: 1.2rem;
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    color: var(--ink);
+}
+
+/* Literal colour: older browsers do not let ::backdrop inherit custom properties. Navy-deep at 55%. */
+.dialog::backdrop {
+    background: rgb(0 34 79 / 55%);
+}
+
+.dialog-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 1.25rem;
 }
 
 .facts {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 0.5rem 1.5rem;
-    margin-bottom: 1rem;
+    /* Wide enough for a typical address on one line; min() keeps a single column inside a narrow phone. */
+    grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
+    gap: 1rem 1.5rem;
+    margin: 0;
 }
 
-.label {
-    display: block;
-    color: #444;
-    font-size: 0.75rem;
-    text-transform: uppercase;
+.facts dt {
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 600;
 }
 
-.panel {
-    margin-top: 1.5rem;
+.facts dd {
+    margin: 0.2rem 0 0;
+    overflow-wrap: break-word;
 }
 
-.actions {
+.timeline {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.timeline-item {
+    position: relative;
+    padding: 0 0 1rem 2rem;
+}
+
+/* The rail: a line from each dot down to the next one. */
+.timeline-item::before {
+    position: absolute;
+    top: 0.5rem;
+    bottom: -0.5rem;
+    left: calc(0.5rem - 1px);
+    width: 2px;
+    background: var(--line);
+    content: "";
+}
+
+.timeline-item:last-of-type {
+    padding-bottom: 0;
+}
+
+.timeline-item:last-of-type::before {
+    display: none;
+}
+
+.timeline-dot {
+    position: absolute;
+    top: 0.3rem;
+    left: 0;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    background: var(--status-color, var(--status-fallback));
+    box-shadow: 0 0 0 3px var(--surface);
+}
+
+.timeline-head {
     display: flex;
     flex-wrap: wrap;
-    gap: 1rem;
-}
-
-.action {
-    display: flex;
+    align-items: center;
     gap: 0.4rem;
 }
 
-.failure {
-    color: #8a0000;
+/* "→ TARGET" stays together: the pair wraps as one unit, never leaving the arrow at the end of a line. */
+.timeline-to {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
 }
 
-.booking-form fieldset {
-    margin-bottom: 1rem;
+.timeline-head .time {
+    margin-right: 0.3rem;
+    color: var(--muted);
+    font-size: 0.85rem;
 }
 
-.booking-form input:not([type="checkbox"]) {
-    width: 100%;
-    max-width: 32rem;
-    font-size: 1rem;
+.timeline-reason {
+    margin-top: 0.2rem;
 }
 
-/* Status badges: white text on saturated colours keeps a contrast ratio above 4.5:1. Each colour is also exposed
-   as --status-color, so the state diagram fills visited states with the same colour as their badge. */
+/* ---- Status badges ---- */
+
+/* White text on saturated colours keeps a contrast ratio above 4.5:1. A .badge-<STATUS> class only sets
+   --status-color, so the state diagram and the timeline dots reuse each badge's colour. */
 .badge {
     display: inline-block;
-    padding: 0.15rem 0.55rem;
-    border-radius: 999px;
+    padding: 0.15rem 0.5rem;
+    border-radius: var(--radius-sm);
+    background: var(--status-color, var(--status-fallback));
     color: #fff;
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     font-weight: 700;
-    white-space: nowrap;
+    line-height: 1.4;
 }
 
 .badge-large {
-    font-size: 1.1rem;
-}
-
-.badge-NONE {
-    --status-color: #6b7280;
-    background: var(--status-color);
+    padding: 0.25rem 0.65rem;
+    font-size: 1rem;
 }
 
 .badge-REQUESTED {
-    --status-color: #4b5563;
-    background: var(--status-color);
+    --status-color: var(--muted);
 }
 
 .badge-CONFIRMED {
-    --status-color: #0b4fd6;
-    background: var(--status-color);
+    --status-color: var(--blue);
 }
 
 .badge-DRIVER_ASSIGNED {
     --status-color: #6d28d9;
-    background: var(--status-color);
 }
 
 .badge-PICKED_UP {
     --status-color: #0e7490;
-    background: var(--status-color);
 }
 
 .badge-COMPLETED {
-    --status-color: #15803d;
-    background: var(--status-color);
+    --status-color: var(--success);
 }
 
 .badge-CANCELLING {
     --status-color: #b45309;
-    background: var(--status-color);
 }
 
 .badge-CANCELLED {
-    --status-color: #b91c1c;
-    background: var(--status-color);
+    --status-color: var(--error);
 }
 
-/* State machine diagram: inline SVG built by the detail page from the view() Query. */
+/* ---- State machine diagram: inline SVG built by the detail page from the view() Query ---- */
+
+.diagram-scroll {
+    overflow-x: auto;
+}
+
+/* From 760 px up the drawing scales to the card, so the whole diagram is visible. On phones it keeps a fixed
+   960 px width (see the responsive block) and scrolls inside its card: scaled down to fit, its labels would be too
+   small to read. Either way the width is definite, never width + min-width: the browser derives the height from the
+   viewBox ratio and the width, and with min-width it used the narrower 100% width, shrinking the drawing into a
+   thin strip. */
 .state-diagram {
     display: block;
     width: 100%;
@@ -242,37 +780,61 @@ code {
 }
 
 .sm-node rect {
-    fill: #f3f4f6;
-    stroke: #9ca3af;
+    fill: var(--bg);
+    stroke: var(--line-mid);
     stroke-width: 1.5px;
 }
 
 .sm-node text {
-    fill: #4b5563;
+    fill: var(--muted);
     font-size: 12px;
     font-weight: 700;
     text-anchor: middle;
     dominant-baseline: central;
 }
 
+/* Without the fallback, a status with no badge rule would render black. */
 .sm-visited rect {
-    /* Grey fallback for a status without a badge rule, which would otherwise render black. */
-    fill: var(--status-color, #6b7280);
-    stroke: var(--status-color, #6b7280);
+    fill: var(--status-color, var(--status-fallback));
+    stroke: var(--status-color, var(--status-fallback));
 }
 
 .sm-visited text {
     fill: #fff;
 }
 
-.sm-current rect {
-    stroke: #111;
+/* Current state: the static navy ring is what marks it (over 3:1 against white); the yellow halo only draws the
+   eye. The halo grows by stroke width rather than by scaling, so it widens evenly on all four sides even on a wide,
+   flat box. It is drawn under the box: the inner half of its stroke stays hidden and the visible band grows
+   outwards, up to 5 + 13 = 18 px beyond the box. */
+.sm-ring {
+    fill: none;
+    stroke: var(--navy);
+    stroke-width: 3px;
+}
+
+.sm-pulse {
+    fill: rgb(255 183 0 / 25%);
+    stroke: var(--yellow);
     stroke-width: 4px;
+    animation: sm-pulse 1.6s ease-out infinite;
+}
+
+@keyframes sm-pulse {
+    from {
+        opacity: 0.95;
+        stroke-width: 4px;
+    }
+
+    to {
+        opacity: 0;
+        stroke-width: 26px;
+    }
 }
 
 .sm-edge {
     fill: none;
-    stroke: #9ca3af;
+    stroke: var(--edge);
     stroke-width: 1.5px;
     marker-end: url(#sm-arrow);
 }
@@ -283,32 +845,32 @@ code {
 }
 
 .sm-taken {
-    stroke: #111;
+    stroke: var(--ink);
     stroke-width: 3px;
     marker-end: url(#sm-arrow-taken);
 }
 
 .sm-available {
-    stroke: #0b4fd6;
+    stroke: var(--blue);
     stroke-width: 3px;
     marker-end: url(#sm-arrow-available);
 }
 
 .sm-arrow path {
-    fill: #9ca3af;
+    fill: var(--edge);
 }
 
 .sm-arrow-taken path {
-    fill: #111;
+    fill: var(--ink);
 }
 
 .sm-arrow-available path {
-    fill: #0b4fd6;
+    fill: var(--blue);
 }
 
 /* Labels are placed by their centre, so the server needs no font metrics to keep them off their line. */
 .sm-label {
-    fill: #374151;
+    fill: var(--muted);
     font-size: 11px;
     font-weight: 600;
     text-anchor: middle;
@@ -324,10 +886,10 @@ code {
     display: flex;
     flex-wrap: wrap;
     gap: 0.4rem 1.5rem;
-    margin: 0.6rem 0 0;
+    margin: 0.8rem 0 0;
     padding: 0;
-    color: #444;
-    font-size: 0.75rem;
+    color: var(--muted);
+    font-size: 0.78rem;
     list-style: none;
 }
 
@@ -339,8 +901,9 @@ code {
 
 .legend-line {
     display: inline-block;
+    flex: none;
     width: 2rem;
-    border-top: 2px solid #9ca3af;
+    border-top: 2px solid var(--edge);
 }
 
 .legend-workflow {
@@ -348,47 +911,199 @@ code {
 }
 
 .legend-taken {
-    border-top: 3px solid #111;
+    border-top: 3px solid var(--ink);
 }
 
 .legend-available {
-    border-top: 3px solid #0b4fd6;
+    border-top: 3px solid var(--blue);
 }
 
+/* A state box with the navy ring around it, as in the diagram; the margin leaves room for the outline. */
 .legend-current {
     display: inline-block;
+    flex: none;
     width: 1.4rem;
     height: 0.9rem;
-    border: 3px solid #111;
-    border-radius: 4px;
+    margin-inline: 5px;
+    border: 1.5px solid var(--line-mid);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    outline: 3px solid var(--navy);
+    outline-offset: 2px;
 }
+
+/* ---- Toasts ---- */
 
 .toasts {
     position: fixed;
     right: 1.5rem;
     bottom: 1.5rem;
+    z-index: 10;
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
-    max-width: 32rem;
+    width: min(28rem, calc(100vw - 3rem));
 }
 
 .toast {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
     padding: 0.8rem 1rem;
-    border-radius: 6px;
-    box-shadow: 0 4px 12px rgb(0 0 0 / 25%);
-    color: #fff;
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    color: var(--ink);
     font-weight: 600;
 }
 
-.toast-info {
-    background: #374151;
+.spinner {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid var(--line);
+    border-top-color: var(--navy);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
 }
 
-.toast-success {
-    background: #15803d;
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
 }
 
-.toast-error {
-    background: #b91c1c;
+/* No motion on request: the spinner stops, and the pulsing halo goes away (the static navy ring stays). */
+@media (prefers-reduced-motion: reduce) {
+    .spinner {
+        animation: none;
+    }
+
+    .sm-pulse {
+        display: none;
+    }
+}
+
+/* ---- Responsive ---- */
+
+@media (width < 1100px) {
+    .presets {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (width < 760px) {
+    .state-diagram {
+        width: 960px;
+    }
+
+    .container {
+        padding-inline: 1rem;
+    }
+
+    h1 {
+        font-size: 1.5rem;
+    }
+
+    /* Touch targets: a fingertip needs more room than a mouse pointer. */
+    .btn,
+    .chip,
+    .input {
+        min-height: 2.75rem;
+    }
+
+    .hero-end {
+        margin-left: 0;
+    }
+
+    /* One scrollable row instead of five rows of chips. The padding (cancelled by the negative margin) leaves room
+       for the focus ring, which the scroll container would otherwise clip. */
+    .chips {
+        flex: 1 1 100%;
+        flex-wrap: nowrap;
+        min-width: 0;
+        margin: -0.4rem;
+        padding: 0.4rem 0.4rem 0.6rem;
+        overflow-x: auto;
+    }
+
+    .chip {
+        flex: none;
+    }
+
+    .actions .btn {
+        flex: 1 1 100%;
+    }
+
+    .dialog-footer {
+        flex-direction: column;
+    }
+
+    .form-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .form-footer .btn {
+        width: 100%;
+    }
+
+    /* Each row becomes a stacked card and each cell a "label: value" line, so nothing scrolls sideways. */
+    .table-stack,
+    .table-stack tbody {
+        display: block;
+    }
+
+    .table-stack thead {
+        display: none;
+    }
+
+    .table-stack tr {
+        display: block;
+        padding: 0.6rem 0;
+        border-bottom: 1px solid var(--line);
+    }
+
+    .card-flush .table-stack tr {
+        padding-inline: 1rem;
+    }
+
+    .table-stack td {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.25rem 0;
+        border: 0;
+        text-align: right;
+        /* Breaks only between words: IDs and times stay whole, a long customer name or failure can wrap. */
+        white-space: normal;
+    }
+
+    .table-stack td[data-label]::before {
+        flex: none;
+        content: attr(data-label);
+    }
+
+    .table-stack .cell-wrap {
+        min-width: 0;
+    }
+
+    .table-stack td.empty {
+        display: block;
+        padding: 1.5rem 0;
+        text-align: center;
+    }
+
+    .toasts {
+        right: 0.75rem;
+        bottom: 0.75rem;
+        left: 0.75rem;
+        width: auto;
+    }
+}
+
+@media (width < 600px) {
+    .presets {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }

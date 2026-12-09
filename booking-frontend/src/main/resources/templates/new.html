@@ -4,68 +4,102 @@
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
 
-<main class="page">
-    <h1>New booking</h1>
+<main>
+    <div class="hero">
+        <div class="container">
+            <nav class="breadcrumb" aria-label="Breadcrumb">
+                <ol>
+                    <li><a th:href="@{/}">Bookings</a></li>
+                    <li aria-current="page">New booking</li>
+                </ol>
+            </nav>
+            <h1>New booking</h1>
+            <p class="lede">Pick a scenario, adjust the ride if needed, then book it.</p>
+        </div>
+    </div>
 
-    <!-- A plain HTML form posted to the server; Alpine.js fills the fields when a preset is clicked and refreshes
-         the pickup time just before the form is sent. -->
-    <form class="pure-form pure-form-stacked booking-form" method="post" th:action="@{/bookings}"
-          x-data="bookingForm()" th:data-server-utc-offset-minutes="${serverUtcOffsetMinutes}"
-          @submit.prevent="submit()">
+    <div class="container page-body">
+        <!-- A plain HTML form posted to the server; Alpine.js fills the fields when a preset is clicked and refreshes
+             the pickup time just before the form is sent. -->
+        <form class="stack" method="post" th:action="@{/bookings}"
+              x-data="bookingForm()" th:data-server-utc-offset-minutes="${serverUtcOffsetMinutes}"
+              @submit.prevent="submit()">
 
-        <fieldset>
-            <legend>Scenario</legend>
-            <div class="presets">
-                <template x-for="preset in presets" :key="preset.name">
-                    <button type="button" class="pure-button"
-                            :class="{ 'pure-button-active': preset === selected }"
-                            @click="apply(preset)" x-text="preset.name"></button>
-                </template>
+            <section class="control-box" aria-labelledby="scenario-title">
+                <h2 id="scenario-title">Scenario</h2>
+                <div class="presets">
+                    <template x-for="preset in presets" :key="preset.name">
+                        <button type="button" class="preset" :aria-pressed="preset === selected"
+                                @click="apply(preset)">
+                            <span class="preset-name" x-text="preset.name"></span>
+                            <span class="preset-hint" x-text="preset.hint"></span>
+                        </button>
+                    </template>
+                </div>
+            </section>
+
+            <section class="card" aria-labelledby="ride-title">
+                <h2 id="ride-title">Ride</h2>
+                <div class="form-grid">
+                    <div class="field field-full">
+                        <label for="customerName">Customer</label>
+                        <input id="customerName" name="customerName" class="input" x-model="customerName" required>
+                    </div>
+                    <div class="field">
+                        <label for="pickupAddress">Pickup address</label>
+                        <input id="pickupAddress" name="pickupAddress" class="input" x-model="pickupAddress"
+                               required>
+                    </div>
+                    <div class="field">
+                        <label for="dropoffAddress">Drop-off address</label>
+                        <input id="dropoffAddress" name="dropoffAddress" class="input" x-model="dropoffAddress"
+                               required>
+                    </div>
+                    <div class="field">
+                        <label for="pickupTime">Pickup time (server time zone)</label>
+                        <input id="pickupTime" name="pickupTime" class="input" type="datetime-local" step="1"
+                               x-model="pickupTime" @input="pickupTimeEditedByHand = true" required>
+                    </div>
+                    <div class="field">
+                        <label for="assignmentLeadTimeSeconds">
+                            Assign a driver at least this long before pickup (seconds)
+                        </label>
+                        <input id="assignmentLeadTimeSeconds" name="assignmentLeadTimeSeconds" class="input"
+                               type="number" min="0" x-model.number="assignmentLeadTimeSeconds" required>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card" aria-labelledby="options-title">
+                <h2 id="options-title">Demo options</h2>
+                <label for="supplierRejects" class="checkbox">
+                    <input id="supplierRejects" name="supplierRejects" type="checkbox" value="true"
+                           x-model="supplierRejects">
+                    Supplier rejects the reservation
+                </label>
+                <!-- Spring's field marker: an unchecked box sends nothing, this tells the server it means "false". -->
+                <input type="hidden" name="_supplierRejects" value="on">
+
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="paymentTransientFailures">Payment failures before success</label>
+                        <input id="paymentTransientFailures" name="paymentTransientFailures" class="input"
+                               type="number" min="0" x-model.number="paymentTransientFailures" required>
+                    </div>
+                    <div class="field">
+                        <label for="activityLatencyMillis">Activity latency (ms)</label>
+                        <input id="activityLatencyMillis" name="activityLatencyMillis" class="input"
+                               type="number" min="0" x-model.number="activityLatencyMillis" required>
+                    </div>
+                </div>
+            </section>
+
+            <div class="form-footer">
+                <button type="submit" class="btn btn-primary btn-large">Book the ride</button>
+                <a th:href="@{/}">Back to bookings</a>
             </div>
-            <p class="note" x-text="selected.hint"></p>
-        </fieldset>
-
-        <fieldset>
-            <legend>Ride</legend>
-            <label for="customerName">Customer</label>
-            <input id="customerName" name="customerName" x-model="customerName" required>
-
-            <label for="pickupAddress">Pickup address</label>
-            <input id="pickupAddress" name="pickupAddress" x-model="pickupAddress" required>
-
-            <label for="dropoffAddress">Drop-off address</label>
-            <input id="dropoffAddress" name="dropoffAddress" x-model="dropoffAddress" required>
-
-            <label for="pickupTime">Pickup time (server time zone)</label>
-            <input id="pickupTime" name="pickupTime" type="datetime-local" step="1" x-model="pickupTime"
-                   @input="pickupTimeEditedByHand = true" required>
-
-            <label for="assignmentLeadTimeSeconds">Assign a driver at least this long before pickup (seconds)</label>
-            <input id="assignmentLeadTimeSeconds" name="assignmentLeadTimeSeconds" type="number" min="0"
-                   x-model.number="assignmentLeadTimeSeconds" required>
-        </fieldset>
-
-        <fieldset>
-            <legend>Demo options</legend>
-            <label for="supplierRejects" class="pure-checkbox">
-                <input id="supplierRejects" name="supplierRejects" type="checkbox" value="true"
-                       x-model="supplierRejects">
-                Supplier rejects the reservation
-            </label>
-            <!-- Spring's field marker: an unchecked box sends nothing, this tells the server it means "false". -->
-            <input type="hidden" name="_supplierRejects" value="on">
-
-            <label for="paymentTransientFailures">Payment failures before success</label>
-            <input id="paymentTransientFailures" name="paymentTransientFailures" type="number" min="0"
-                   x-model.number="paymentTransientFailures" required>
-
-            <label for="activityLatencyMillis">Activity latency (ms)</label>
-            <input id="activityLatencyMillis" name="activityLatencyMillis" type="number" min="0"
-                   x-model.number="activityLatencyMillis" required>
-        </fieldset>
-
-        <button type="submit" class="pure-button pure-button-primary">Book the ride</button>
-    </form>
+        </form>
+    </div>
 </main>
 
 <script>

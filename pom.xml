@@ -27,7 +27,6 @@
         <java.version>25</java.version>
         <temporal.version>1.42.0</temporal.version>
         <alpinejs.version>3.17.6</alpinejs.version>
-        <purecss.version>3.0.0</purecss.version>
     </properties>
 
     <!-- webjars-locator-lite and JUnit are managed by the Spring Boot parent. -->
@@ -57,11 +56,6 @@
                 <groupId>org.webjars.npm</groupId>
                 <artifactId>alpinejs</artifactId>
                 <version>${alpinejs.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.webjars.npm</groupId>
-                <artifactId>purecss</artifactId>
-                <version>${purecss.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
