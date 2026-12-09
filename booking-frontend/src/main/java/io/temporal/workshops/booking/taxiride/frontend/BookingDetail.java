@@ -1,0 +1,28 @@
+package io.temporal.workshops.booking.taxiride.frontend;
+
+import java.time.Instant;
+import java.util.List;
+
+import io.temporal.workshops.booking.taxiride.api.BookingView;
+
+/**
+ * Everything the detail page shows. The parts come from two Temporal calls with different needs:
+ * {@code describe()} is served by the Temporal server alone, while the {@code view()} Query needs a running worker.
+ *
+ * @param executionStatus   Temporal execution status, from {@code describe()}
+ * @param pendingActivities activities in progress or waiting for a retry, from {@code describe()}
+ * @param view              business state from the Query, {@code null} when the Query failed
+ * @param viewError         why the Query failed, {@code null} when it succeeded
+ * @param driverDeadline    latest time to assign a driver, {@code null} when the Query failed
+ * @param temporalUiUrl     link to this workflow in the Temporal UI
+ */
+record BookingDetail(
+        String bookingId,
+        String workflowId,
+        String executionStatus,
+        List<PendingActivity> pendingActivities,
+        BookingView view,
+        String viewError,
+        Instant driverDeadline,
+        String temporalUiUrl) {
+}

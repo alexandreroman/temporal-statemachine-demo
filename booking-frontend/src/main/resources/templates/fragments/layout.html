@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="|${title} · Taxi Booking demo|">Taxi Booking demo</title>
+    <!-- WebJars served from the classpath; webjars-locator-lite resolves these version-less URLs. -->
+    <link rel="stylesheet" th:href="@{/webjars/purecss/build/pure-min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <!-- Deferred: it starts once the page is parsed, after the inline scripts that define the components. -->
+    <script defer th:src="@{/webjars/alpinejs/dist/cdn.min.js}"></script>
+</head>
+<body>
+<header th:fragment="header" class="header">
+    <a th:href="@{/}" class="title">Taxi Booking demo</a>
+    <nav>
+        <a th:href="@{/}" class="pure-button">Bookings</a>
+        <a th:href="@{/bookings/new}" class="pure-button pure-button-primary">New booking</a>
+    </nav>
+</header>
+</body>
+</html>

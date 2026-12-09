@@ -1,0 +1,256 @@
+/* Taxi Booking demo: large type and strong contrast, readable on a projector. */
+
+[x-cloak] {
+    display: none !important;
+}
+
+html {
+    font-size: 20px;
+}
+
+body {
+    margin: 0;
+    color: #111;
+    background: #fff;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+h1 {
+    margin: 0;
+    font-size: 2rem;
+}
+
+h2 {
+    margin: 0 0 0.6rem;
+    font-size: 1.3rem;
+}
+
+.mono,
+code {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.6rem 1.5rem;
+    background: #111;
+}
+
+.header .title {
+    color: #fff;
+    font-size: 1.4rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.page {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 1.2rem 1.5rem 4rem;
+}
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.pure-button {
+    border-radius: 6px;
+    font-size: 0.9rem;
+}
+
+.pure-button-primary,
+.pure-button-active {
+    background: #0b4fd6;
+    color: #fff;
+}
+
+.filters,
+.presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.query {
+    font-size: 0.8rem;
+}
+
+.query code {
+    padding: 0.15rem 0.4rem;
+    background: #eef1f6;
+    border-radius: 4px;
+}
+
+.note {
+    color: #444;
+    font-size: 0.8rem;
+}
+
+.empty {
+    color: #444;
+    text-align: center;
+}
+
+.bookings,
+.panel table {
+    width: 100%;
+}
+
+.pure-table {
+    border-color: #999;
+}
+
+.pure-table thead {
+    background: #e4e7ec;
+    color: #111;
+}
+
+.clickable {
+    cursor: pointer;
+}
+
+.clickable:hover {
+    background: #f2f5fa;
+}
+
+.banner {
+    padding: 0.7rem 1rem;
+    border-radius: 6px;
+    font-weight: 600;
+}
+
+.banner-error {
+    background: #fde2e2;
+    color: #8a0000;
+}
+
+.banner-warning {
+    background: #fff1c2;
+    color: #5c4300;
+}
+
+.facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 0.5rem 1.5rem;
+    margin-bottom: 1rem;
+}
+
+.label {
+    display: block;
+    color: #444;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+}
+
+.panel {
+    margin-top: 1.5rem;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.action {
+    display: flex;
+    gap: 0.4rem;
+}
+
+.failure {
+    color: #8a0000;
+}
+
+.booking-form fieldset {
+    margin-bottom: 1rem;
+}
+
+.booking-form input:not([type="checkbox"]) {
+    width: 100%;
+    max-width: 32rem;
+    font-size: 1rem;
+}
+
+/* Status badges: white text on saturated colours keeps a contrast ratio above 4.5:1. */
+.badge {
+    display: inline-block;
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.badge-large {
+    font-size: 1.1rem;
+}
+
+.badge-NONE {
+    background: #6b7280;
+}
+
+.badge-REQUESTED {
+    background: #4b5563;
+}
+
+.badge-CONFIRMED {
+    background: #0b4fd6;
+}
+
+.badge-DRIVER_ASSIGNED {
+    background: #6d28d9;
+}
+
+.badge-PICKED_UP {
+    background: #0e7490;
+}
+
+.badge-COMPLETED {
+    background: #15803d;
+}
+
+.badge-CANCELLING {
+    background: #b45309;
+}
+
+.badge-CANCELLED {
+    background: #b91c1c;
+}
+
+.toasts {
+    position: fixed;
+    right: 1.5rem;
+    bottom: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-width: 32rem;
+}
+
+.toast {
+    padding: 0.8rem 1rem;
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgb(0 0 0 / 25%);
+    color: #fff;
+    font-weight: 600;
+}
+
+.toast-info {
+    background: #374151;
+}
+
+.toast-success {
+    background: #15803d;
+}
+
+.toast-error {
+    background: #b91c1c;
+}

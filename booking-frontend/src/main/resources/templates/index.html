@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Bookings')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="page" x-data="bookingList()" th:data-statuses="${#strings.arrayJoin(statuses, ',')}">
+    <div class="toolbar">
+        <h1>Bookings</h1>
+        <button type="button" class="pure-button" @click="createRandom()" :disabled="creating">
+            Create 10 random bookings
+        </button>
+    </div>
+
+    <div class="filters">
+        <template x-for="option in filters" :key="option.label">
+            <button type="button" class="pure-button" :class="{ 'pure-button-active': option === selected }"
+                    @click="select(option)" x-text="option.label"></button>
+        </template>
+    </div>
+
+    <p class="query">Visibility query: <code x-text="query"></code></p>
+    <p class="note">
+        The list comes from Temporal visibility: the server answers even when no worker runs, but the data is
+        eventually consistent, so a status may lag behind by a moment.
+    </p>
+    <p class="banner banner-error" x-show="error" x-text="error" x-cloak></p>
+
+    <table class="pure-table pure-table-horizontal bookings">
+        <thead>
+        <tr>
+            <th>Booking</th>
+            <th>Customer</th>
+            <th>Pickup</th>
+            <th>Booking status</th>
+            <th>Execution</th>
+            <th>Started</th>
+        </tr>
+        </thead>
+        <tbody>
+        <template x-for="booking in bookings" :key="booking.bookingId">
+            <tr class="clickable" @click="open(booking)">
+                <td><a class="mono" :href="detailUrl(booking)" x-text="booking.bookingId"></a></td>
+                <td x-text="booking.customerName ?? '—'"></td>
+                <td x-text="formatTime(booking.pickupTime)"></td>
+                <td>
+                    <span class="badge" :class="'badge-' + (booking.bookingStatus ?? 'NONE')"
+                          x-text="booking.bookingStatus ?? '—'"></span>
+                </td>
+                <td x-text="booking.executionStatus"></td>
+                <td x-text="formatTime(booking.startedAt)"></td>
+            </tr>
+        </template>
+        <tr x-show="loaded && bookings.length === 0" x-cloak>
+            <td colspan="6" class="empty">No booking matches this filter.</td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+
+<script>
+    function bookingList() {
+        return {
+            filters: [],
+            selected: null,
+            query: '',
+            bookings: [],
+            loaded: false,
+            error: null,
+            creating: false,
+            timer: null,
+
+            init() {
+                // The status names come from the server, so the page never duplicates the BookingStatus enum.
+                const statuses = this.$el.dataset.statuses.split(',');
+                this.filters = [
+                    {label: 'All', filter: 'ALL'},
+                    {label: 'Running', filter: 'RUNNING'},
+                    ...statuses.map(status => ({label: status, filter: 'ALL', status})),
+                    {label: 'Stuck', filter: 'STUCK'},
+                ];
+                this.selected = this.filters[0];
+                this.load();
+            },
+
+            url() {
+                const params = new URLSearchParams({filter: this.selected.filter});
+                if (this.selected.status) {
+                    params.set('status', this.selected.status);
+                }
+                return '/api/bookings?' + params;
+            },
+
+            // Polls every 2 s with a chained setTimeout: the next poll starts only once this one has answered.
+            async load() {
+                clearTimeout(this.timer);
+                const url = this.url();
+                try {
+                    const response = await fetch(url);
+                    const body = await response.json();
+                    if (!response.ok) {
+                        throw new Error(body.detail ?? response.statusText);
+                    }
+                    // Ignore an answer for a filter that was changed while the request was in flight.
+                    if (url === this.url()) {
+                        this.query = body.query;
+                        this.bookings = body.bookings;
+                        this.loaded = true;
+                        this.error = null;
+                    }
+                } catch (e) {
+                    this.error = 'Cannot load bookings: ' + e.message;
+                } finally {
+                    clearTimeout(this.timer);
+                    this.timer = setTimeout(() => this.load(), 2000);
+                }
+            },
+
+            select(option) {
+                this.selected = option;
+                this.load();
+            },
+
+            async createRandom() {
+                this.creating = true;
+                try {
+                    await fetch('/api/bookings/random', {method: 'POST'});
+                } finally {
+                    this.creating = false;
+                }
+                this.load();
+            },
+
+            detailUrl(booking) {
+                return '/bookings/' + encodeURIComponent(booking.bookingId);
+            },
+
+            open(booking) {
+                window.location.href = this.detailUrl(booking);
+            },
+
+            formatTime(iso) {
+                return iso ? new Date(iso).toLocaleTimeString() : '—';
+            },
+        };
+    }
+</script>
+</body>
+</html>
