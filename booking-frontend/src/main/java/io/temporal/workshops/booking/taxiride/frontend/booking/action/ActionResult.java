@@ -1,4 +1,4 @@
-package io.temporal.workshops.booking.taxiride.frontend;
+package io.temporal.workshops.booking.taxiride.frontend.booking.action;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;

@@ -1,30 +1,22 @@
-package io.temporal.workshops.booking.taxiride.frontend;
+package io.temporal.workshops.booking.taxiride.frontend.booking.create;
 
 import java.time.Instant;
 import java.time.ZoneId;
 
-import io.temporal.workshops.booking.taxiride.api.BookingStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 
-/** HTML pages. They render an empty shell: Alpine.js components fetch the data from {@link BookingApiController}. */
+/** "New booking" page: renders the form, then starts the booking it submits and redirects to its detail page. */
 @Controller
-class BookingPageController {
-    private final BookingService bookingService;
+class CreationPageController {
+    private final CreationService creationService;
 
-    BookingPageController(BookingService bookingService) {
-        this.bookingService = bookingService;
-    }
-
-    @GetMapping("/")
-    String list(Model model) {
-        model.addAttribute("statuses", BookingStatus.values());
-        return "index";
+    CreationPageController(CreationService creationService) {
+        this.creationService = creationService;
     }
 
     @GetMapping("/bookings/new")
@@ -38,13 +30,7 @@ class BookingPageController {
 
     @PostMapping(path = "/bookings", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
     String start(@ModelAttribute NewBookingForm form) {
-        var bookingId = bookingService.start(form);
+        var bookingId = creationService.start(form);
         return "redirect:/bookings/" + bookingId;
-    }
-
-    @GetMapping("/bookings/{bookingId}")
-    String detail(@PathVariable String bookingId, Model model) {
-        model.addAttribute("bookingId", bookingId);
-        return "detail";
     }
 }

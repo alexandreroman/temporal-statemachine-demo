@@ -1,4 +1,4 @@
-package io.temporal.workshops.booking.taxiride.frontend;
+package io.temporal.workshops.booking.taxiride.frontend.booking.detail;
 
 import java.time.Instant;
 
