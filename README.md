@@ -12,7 +12,7 @@ booking as the use case. A Spring Boot worker runs one durable workflow
 per booking, and a small web UI starts, lists, inspects and drives
 bookings. It is written for developers discovering Temporal.
 
-![Booking list of the demo, with bookings in several states](docs/app.png)
+![Booking list of the demo, with bookings in several states](.github/app.png)
 
 To run the demo live, follow [DEMO.md](DEMO.md).
 
