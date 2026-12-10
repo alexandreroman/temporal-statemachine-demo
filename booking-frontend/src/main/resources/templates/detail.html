@@ -23,6 +23,34 @@
             </div>
             <p class="lede" x-show="!detail">Loading booking…</p>
             <p class="lede" x-show="view" x-cloak x-text="rideSummary()"></p>
+            <!-- The workflow's durable driver deadline timer, drawn so the audience sees it run down. It runs exactly
+                 while the booking is CONFIRMED. The bar only shows that wait: the page decides nothing, and the
+                 workflow ends it whenever its status changes. Once the deadline passes, the text says only what is
+                 certain: an Update held while no worker ran may still assign a driver in the same workflow task as
+                 the fired timer, so the page never announces a cancellation. No aria-live: a screen reader would
+                 announce every tick. -->
+            <div class="countdown" x-show="showCountdown" x-cloak>
+                <p class="countdown-text" x-show="remainingMillis > 0">
+                    Driver deadline in
+                    <strong class="countdown-time" x-text="formatDuration(remainingSeconds)"></strong>
+                    <span class="countdown-hint">durable timer on the Temporal server</span>
+                </p>
+                <p class="countdown-text" x-show="remainingMillis <= 0">
+                    Deadline passed: the timer fired on the Temporal server.
+                    <span x-show="!detail?.workerUnavailable">
+                        The workflow decides what happens next.
+                    </span>
+                    <span x-show="detail?.workerUnavailable">
+                        Waiting for a worker: the workflow decides once one runs.
+                    </span>
+                </p>
+                <div class="countdown-track" role="progressbar" aria-label="Driver assignment deadline"
+                     aria-valuemin="0" :aria-valuemax="totalSeconds"
+                     :aria-valuenow="Math.min(remainingSeconds, totalSeconds)"
+                     :aria-valuetext="remainingSpoken(remainingSeconds)">
+                    <div class="countdown-fill" :style="{ width: (countdownFraction * 100) + '%' }"></div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -66,10 +94,11 @@
                 <span class="action-kind" id="signals-label">Signals</span>
                 <button type="button" class="btn" @click="openDialog($refs.etaDialog, $el)">Send driver ETA</button>
             </div>
+            <!-- One note, one line per kind of message: a <br> keeps the lines as close as in a paragraph. -->
             <p class="note">
                 The four Updates get an answer: highlighted ones are those the workflow allows now; the others are sent
-                anyway and the workflow rejects them. The driver ETA is a Signal: it gets no answer, and the workflow
-                alone decides whether to use it.
+                anyway and the workflow rejects them.<br>
+                The driver ETA is a Signal: it gets no answer, and the workflow alone decides whether to use it.
             </p>
         </section>
 
@@ -89,11 +118,11 @@
                     <dt>Drop-off address</dt>
                     <dd x-text="view?.request?.dropoffAddress ?? '—'"></dd>
                 </div>
-                <div>
+                <div class="fact-pickup-time">
                     <dt>Pickup time</dt>
                     <dd class="time" x-text="formatTime(view?.request?.pickupTime ?? detail?.pickupTime)"></dd>
                 </div>
-                <div>
+                <div class="fact-driver-deadline">
                     <dt>Driver deadline</dt>
                     <dd class="time" x-text="formatTime(detail?.driverDeadline)"></dd>
                 </div>
@@ -374,10 +403,20 @@
             toasts: [],
             lastToastId: 0,
             dialogTrigger: null,
+            // Driver deadline countdown, all in epoch milliseconds. See rememberDeadline() for why the page keeps
+            // its own copy of the deadline and of the timer start.
+            now: Date.now(),
+            pageOpenedAt: Date.now(),
+            deadlineAt: null,
+            timerStartedAt: null,
 
             init() {
                 this.bookingId = this.$el.dataset.bookingId;
                 this.refresh();
+                // A local clock, apart from the 1 s poll, so the countdown moves smoothly.
+                setInterval(() => {
+                    this.now = Date.now();
+                }, 250);
             },
 
             get view() {
@@ -400,12 +439,91 @@
                         throw new Error(body.detail ?? response.statusText);
                     }
                     this.detail = body;
+                    this.rememberDeadline(body);
                     this.error = null;
                 } catch (e) {
                     this.error = 'Cannot load the booking: ' + e.message;
                 } finally {
                     setTimeout(() => this.refresh(), 1000);
                 }
+            },
+
+            // The deadline and the moment the timer started (the transition to CONFIRMED) both come from the Query,
+            // which fails while no worker runs. Neither ever changes for a booking, so the page keeps the last values
+            // it read: with every worker stopped (demo step 4), the bar keeps running down, like the timer the
+            // Temporal server keeps. A page opened while no worker runs never learns them and shows no bar.
+            rememberDeadline(detail) {
+                if (detail.driverDeadline) {
+                    this.deadlineAt = Date.parse(detail.driverDeadline);
+                }
+                const confirmed = detail.view?.timeline?.find(transition => transition.to === 'CONFIRMED');
+                if (confirmed?.at) {
+                    this.timerStartedAt = Date.parse(confirmed.at);
+                }
+            },
+
+            // The workflow waits on its deadline timer exactly while the booking is CONFIRMED.
+            get showCountdown() {
+                return this.status === 'CONFIRMED'
+                    && this.detail?.executionStatus === 'Running'
+                    && this.deadlineAt !== null;
+            },
+
+            // Measured with the browser's clock: a presentation estimate for the audience. The timer that counts is
+            // the one on the Temporal server.
+            get remainingMillis() {
+                return Math.max(0, this.deadlineAt - this.now);
+            },
+
+            // Rounded up, so the text reads 0:00 only once the deadline has passed.
+            get remainingSeconds() {
+                return Math.ceil(this.remainingMillis / 1000);
+            },
+
+            // Should the timeline lack the transition to CONFIRMED, the bar counts from when the page opened.
+            get totalMillis() {
+                return this.deadlineAt - (this.timerStartedAt ?? this.pageOpenedAt);
+            },
+
+            get totalSeconds() {
+                return Math.max(1, Math.round(this.totalMillis / 1000));
+            },
+
+            get countdownFraction() {
+                if (this.totalMillis <= 0) {
+                    return 0;
+                }
+                return Math.min(1, this.remainingMillis / this.totalMillis);
+            },
+
+            // E.g. "1:42", or "1:05:03" from one hour up.
+            formatDuration(totalSeconds) {
+                const hours = Math.floor(totalSeconds / 3600);
+                const minutes = Math.floor(totalSeconds / 60) % 60;
+                const seconds = String(totalSeconds % 60).padStart(2, '0');
+                if (hours > 0) {
+                    return hours + ':' + String(minutes).padStart(2, '0') + ':' + seconds;
+                }
+                return minutes + ':' + seconds;
+            },
+
+            // The progress bar's spoken value, e.g. "1 min 42 s left".
+            remainingSpoken(totalSeconds) {
+                if (totalSeconds <= 0) {
+                    return 'Deadline passed';
+                }
+                const hours = Math.floor(totalSeconds / 3600);
+                const minutes = Math.floor(totalSeconds / 60) % 60;
+                const seconds = totalSeconds % 60;
+                const parts = [];
+                if (hours > 0) {
+                    parts.push(hours + ' h');
+                }
+                if (hours > 0 || minutes > 0) {
+                    parts.push(minutes + ' min');
+                }
+                parts.push(seconds + ' s');
+                return parts.join(' ') + ' left';
             },
 
             // The viewBox is 24 px larger than the server's drawing on each side, so the current state's ring and its

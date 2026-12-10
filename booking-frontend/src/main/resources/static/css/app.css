@@ -258,6 +258,50 @@ label,
     font-style: italic;
 }
 
+/* Driver deadline countdown: a yellow fill shrinking on a translucent white track. A block below the title row, as
+   wide as the hero container, so the audience sees the timer run down from the back of the room. */
+.countdown {
+    width: 100%;
+    margin-top: 1rem;
+}
+
+.countdown-text {
+    margin: 0 0 0.4rem;
+    font-size: 1.05rem;
+}
+
+/* Fixed-width digits: the time does not jiggle as it counts down. */
+.countdown-time {
+    color: var(--yellow);
+    font-variant-numeric: tabular-nums;
+}
+
+.countdown-hint {
+    color: var(--on-dark-muted);
+    font-size: 0.85rem;
+}
+
+/* The separator is decoration, hidden from screen readers like the breadcrumb's "/"; on a phone the hint takes its
+   own line and drops it. */
+.countdown-hint::before {
+    content: "· ";
+    content: "· " / "";
+}
+
+.countdown-track {
+    height: 0.6rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 25%);
+}
+
+/* The transition matches the 250 ms clock tick, so the width shrinks continuously instead of in steps. */
+.countdown-fill {
+    height: 100%;
+    background: var(--yellow);
+    transition: width 0.25s linear;
+}
+
 /* A white ring keeps a blue or purple badge distinct from the navy behind it. */
 .hero .badge {
     box-shadow: 0 0 0 2px #fff;
@@ -693,10 +737,21 @@ stroke-linejoin='round'/%3E%3C/svg%3E");
 
 .facts {
     display: grid;
-    /* Wide enough for a typical address on one line; min() keeps a single column inside a narrow phone. */
-    grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
+    /* A fixed column count rather than auto-fill, so the two times below land on the same row at every width
+       without leaving a hole in the grid. Long addresses wrap inside their column. */
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 1rem 1.5rem;
     margin: 0;
+}
+
+/* The operator compares the pickup time with the driver deadline that precedes it, so the two always share a row:
+   the pickup time starts a row in the first column and the deadline sits right next to it. */
+.fact-pickup-time {
+    grid-column: 1;
+}
+
+.fact-driver-deadline {
+    grid-column: 2;
 }
 
 .facts dt {
@@ -1108,10 +1163,15 @@ stroke-linejoin='round'/%3E%3C/svg%3E");
     }
 }
 
-/* No motion on request: the spinner stops, and the pulsing halo goes away (the static navy ring stays). */
+/* No motion on request: the spinner stops, the pulsing halo goes away (the static navy ring stays), and the
+   countdown bar shrinks in steps. */
 @media (prefers-reduced-motion: reduce) {
     .spinner {
         animation: none;
+    }
+
+    .countdown-fill {
+        transition: none;
     }
 
     .sm-pulse {
@@ -1177,6 +1237,15 @@ stroke-linejoin='round'/%3E%3C/svg%3E");
 
     .form-grid {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* Two short times fit side by side even on a 360 px phone: every other fact takes a full row. */
+    .facts {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .facts > :not(.fact-pickup-time, .fact-driver-deadline) {
+        grid-column: 1 / -1;
     }
 
     .form-footer .btn {
@@ -1263,5 +1332,13 @@ stroke-linejoin='round'/%3E%3C/svg%3E");
     .hero-end {
         padding-inline: 0.4rem;
         font-size: 0.8rem;
+    }
+
+    .countdown-hint {
+        display: block;
+    }
+
+    .countdown-hint::before {
+        content: none;
     }
 }
