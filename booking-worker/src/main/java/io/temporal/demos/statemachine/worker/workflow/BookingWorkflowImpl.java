@@ -16,12 +16,17 @@ import java.util.List;
 import java.util.Map;
 
 import io.temporal.activity.ActivityOptions;
+import io.temporal.api.enums.v1.ParentClosePolicy;
 import io.temporal.failure.ActivityFailure;
 import io.temporal.failure.ApplicationFailure;
+import io.temporal.failure.ChildWorkflowFailure;
 import io.temporal.spring.boot.WorkflowImpl;
+import io.temporal.workflow.Async;
+import io.temporal.workflow.ChildWorkflowOptions;
 import io.temporal.workflow.Saga;
 import io.temporal.workflow.TimerOptions;
 import io.temporal.workflow.Workflow;
+import org.slf4j.Logger;
 
 import io.temporal.demos.statemachine.api.BookingAction;
 import io.temporal.demos.statemachine.api.BookingRequest;
@@ -30,6 +35,8 @@ import io.temporal.demos.statemachine.api.BookingView;
 import io.temporal.demos.statemachine.api.BookingWorkflow;
 import io.temporal.demos.statemachine.api.Bookings;
 import io.temporal.demos.statemachine.api.DriverEta;
+import io.temporal.demos.statemachine.api.FeedbackRequest;
+import io.temporal.demos.statemachine.api.FeedbackWorkflow;
 import io.temporal.demos.statemachine.api.ReceivedSignal;
 import io.temporal.demos.statemachine.api.Transition;
 import io.temporal.demos.statemachine.worker.activity.BookingActivities;
@@ -45,6 +52,9 @@ import io.temporal.demos.statemachine.worker.activity.BookingActivities;
  */
 @WorkflowImpl(taskQueues = Bookings.TASK_QUEUE)
 public class BookingWorkflowImpl implements BookingWorkflow {
+    // Workflow.getLogger, not LoggerFactory: it stays silent while the worker replays, so a log line shows up once.
+    private static final Logger LOGGER = Workflow.getLogger(BookingWorkflowImpl.class);
+
     // Each activity gets a summary, shown on its event in the Temporal UI timeline. The options are null on purpose:
     // the stub then keeps the worker default activity options (timeouts, retries, see BookingActivityOptions) and
     // layers each summary on top of them. Passing ActivityOptions instead would replace those defaults entirely.
@@ -64,6 +74,7 @@ public class BookingWorkflowImpl implements BookingWorkflow {
     private String driverId;
     private String failureReason;
     private DriverEta driverEta;
+    private String feedbackWorkflowId;
 
     @Override
     public BookingStatus book(BookingRequest request) {
@@ -118,6 +129,7 @@ public class BookingWorkflowImpl implements BookingWorkflow {
             return compensate(saga);
         }
         notifyCustomer("Notify customer: ride completed", "Thank you for riding with us");
+        startFeedback();
         return COMPLETED;
     }
 
@@ -137,7 +149,8 @@ public class BookingWorkflowImpl implements BookingWorkflow {
                 BookingTransitions.allTransitions(),
                 // An ETA only means something while the driver is on the way: not once picked up or cancelled.
                 status == DRIVER_ASSIGNED ? driverEta : null,
-                List.copyOf(signals));
+                List.copyOf(signals),
+                feedbackWorkflowId);
     }
 
     // Validators run before an Update is written to the history. When one throws, the caller receives the message
@@ -236,6 +249,46 @@ public class BookingWorkflowImpl implements BookingWorkflow {
     }
 
     /**
+     * Starts the {@link FeedbackWorkflow} child that collects the customer's rating, and returns once it has started.
+     * The child outlives this booking: the rating may come long after the booking has completed.
+     */
+    private void startFeedback() {
+        // Versioning: this step adds commands to the completed path. Bookings that reached it before this change have
+        // no child in their history, and replaying them (a Query on a closed booking, a worker restart) must issue the
+        // same commands as recorded. getVersion records a marker in new histories and returns 1; for a history that
+        // went past this point without the marker, it returns DEFAULT_VERSION, and the booking completes as it did.
+        var version = Workflow.getVersion("feedback-child", Workflow.DEFAULT_VERSION, 1);
+        if (version == Workflow.DEFAULT_VERSION) {
+            return;
+        }
+
+        var options = ChildWorkflowOptions.newBuilder()
+                // Derived from the booking: anyone can find the feedback by ID, without asking the booking.
+                .setWorkflowId(Bookings.feedbackWorkflowId(request.bookingId()))
+                .setTaskQueue(Bookings.TASK_QUEUE)
+                // ABANDON lets the child run on once this booking completes. The default policy, TERMINATE, would
+                // stop it as soon as the booking returns.
+                .setParentClosePolicy(ParentClosePolicy.PARENT_CLOSE_POLICY_ABANDON)
+                // Shown by the Temporal UI on the child workflow, like an activity summary.
+                .setStaticSummary("Collect the customer's rating")
+                .build();
+        var feedback = Workflow.newChildWorkflowStub(FeedbackWorkflow.class, options);
+        Async.procedure(feedback::collect, new FeedbackRequest(request.bookingId(), request.customerName(), driverId));
+        // Wait for the child to start, not for its result. With ABANDON, a booking that completes before the server
+        // has recorded the child's start may leave the child never started. The rating itself can take days: the
+        // booking does not wait for it.
+        try {
+            var execution = Workflow.getWorkflowExecution(feedback).get();
+            feedbackWorkflowId = execution.getWorkflowId();
+        } catch (ChildWorkflowFailure e) {
+            // The child could not start, e.g. a workflow with its ID is already running. The ride is done and the
+            // feedback is an optional follow-up: the booking still completes, without a feedback workflow.
+            LOGGER.warn("Feedback workflow not started for booking {}", request.bookingId(), e);
+        }
+        Workflow.setCurrentDetails(currentDetails());
+    }
+
+    /**
      * Runs the registered compensations and ends the booking. Only the main method calls it, so a cancel Update and a
      * failure can never undo the same step twice.
      */
@@ -276,11 +329,19 @@ public class BookingWorkflowImpl implements BookingWorkflow {
                     + ". Past it, the booking is cancelled and refunded.";
             case DRIVER_ASSIGNED -> driverOnTheWay() + " Waiting for the pick-up.";
             case PICKED_UP -> "Ride in progress. Waiting for the drop-off.";
-            case COMPLETED -> "Ride completed.";
+            case COMPLETED -> rideCompleted();
             case CANCELLING -> "Undoing the steps already done. Reason: " + failureReason;
             case CANCELLED -> "Booking cancelled: " + failureReason;
         };
         return "**Status:** " + status + "\n\n" + next;
+    }
+
+    private String rideCompleted() {
+        if (feedbackWorkflowId == null) {
+            return "Ride completed.";
+        }
+        return "Ride completed. The child workflow `" + feedbackWorkflowId + "` collects the customer's rating and"
+                + " keeps running after this booking closes.";
     }
 
     private String driverOnTheWay() {

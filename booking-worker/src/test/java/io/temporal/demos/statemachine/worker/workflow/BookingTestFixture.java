@@ -25,7 +25,11 @@ import io.temporal.demos.statemachine.api.BookingStatus;
 import io.temporal.demos.statemachine.api.BookingWorkflow;
 import io.temporal.demos.statemachine.api.Bookings;
 import io.temporal.demos.statemachine.api.DemoOptions;
+import io.temporal.demos.statemachine.api.FeedbackRequest;
+import io.temporal.demos.statemachine.api.FeedbackState;
+import io.temporal.demos.statemachine.api.FeedbackWorkflow;
 import io.temporal.demos.statemachine.worker.activity.BookingActivities;
+import io.temporal.demos.statemachine.worker.activity.FeedbackActivities;
 
 /** Helpers shared by the tests that run the booking workflow against the in-memory Temporal service. */
 final class BookingTestFixture {
@@ -48,18 +52,27 @@ final class BookingTestFixture {
         return env;
     }
 
-    /** Registers the workflow with the same activity options as the worker app, with the shortest allowed backoff. */
-    static void registerBookingWorkflow(Worker worker) {
+    /**
+     * Registers the booking workflow and its feedback child, like the worker app discovers them: both get the same
+     * activity options as the app, with the shortest allowed backoff.
+     */
+    static void registerWorkflows(Worker worker) {
         var workflowOptions = WorkflowImplementationOptions.newBuilder()
                 .setDefaultActivityOptions(BookingActivityOptions.create(Duration.ofSeconds(1)))
                 .build();
-        worker.registerWorkflowImplementationTypes(workflowOptions, BookingWorkflowImpl.class);
+        worker.registerWorkflowImplementationTypes(
+                workflowOptions, BookingWorkflowImpl.class, FeedbackWorkflowImpl.class);
     }
 
     /** Activities that do nothing and succeed, unless a test stubs them otherwise. */
     static BookingActivities mockActivities() {
         // Without annotations: Temporal must see the activity interface, not the annotations Mockito would copy.
         return mock(BookingActivities.class, withSettings().withoutAnnotations());
+    }
+
+    /** Feedback activities that do nothing and succeed, unless a test stubs them otherwise. */
+    static FeedbackActivities mockFeedbackActivities() {
+        return mock(FeedbackActivities.class, withSettings().withoutAnnotations());
     }
 
     static BookingRequest requestWithPickupIn(TestWorkflowEnvironment env, Duration untilPickup) {
@@ -108,9 +121,36 @@ final class BookingTestFixture {
         return WorkflowStub.fromTyped(booking).getResult(BookingStatus.class);
     }
 
+    /** Starts a feedback workflow on its own, without a booking, and returns a stub bound to it. */
+    static FeedbackWorkflow startFeedback(WorkflowClient client, FeedbackRequest request) {
+        var workflowId = Bookings.feedbackWorkflowId(request.bookingId());
+        var options = WorkflowOptions.newBuilder()
+                .setWorkflowId(workflowId)
+                .setTaskQueue(Bookings.TASK_QUEUE)
+                .build();
+        var starter = client.newWorkflowStub(FeedbackWorkflow.class, options);
+        WorkflowClient.start(starter::collect, request);
+        return client.newWorkflowStub(FeedbackWorkflow.class, workflowId);
+    }
+
+    /** The validator reads the state, so a test first waits for the state it expects. */
+    static void awaitFeedbackState(FeedbackWorkflow feedback, FeedbackState expected) {
+        await().atMost(Duration.ofSeconds(10))
+                .pollInterval(Duration.ofMillis(20))
+                .until(() -> feedback.view().state() == expected);
+    }
+
+    static FeedbackState resultOf(FeedbackWorkflow feedback) {
+        return WorkflowStub.fromTyped(feedback).getResult(FeedbackState.class);
+    }
+
     /** The summaries the Temporal UI shows on the events of the given type, in history order. */
     static List<String> summariesOf(WorkflowClient client, BookingWorkflow booking, EventType eventType) {
-        var workflowId = WorkflowStub.fromTyped(booking).getExecution().getWorkflowId();
+        return summariesOf(client, WorkflowStub.fromTyped(booking).getExecution().getWorkflowId(), eventType);
+    }
+
+    /** Same, for any workflow, by ID. */
+    static List<String> summariesOf(WorkflowClient client, String workflowId, EventType eventType) {
         // A summary is stored in the event user metadata as a payload, encoded like any other value.
         return client.fetchHistory(workflowId).getEvents().stream()
                 .filter(event -> event.getEventType() == eventType)

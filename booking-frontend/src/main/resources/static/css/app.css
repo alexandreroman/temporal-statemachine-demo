@@ -115,6 +115,19 @@ code {
     font-variant-numeric: tabular-nums;
 }
 
+/* Read by screen readers, not drawn: the label of a control whose visible form is a symbol, such as a star. */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
 /* ---- Line wrapping ---- */
 
 /* Headings and the lede even out their line lengths; running text avoids a lone last word. Browsers without
@@ -757,6 +770,84 @@ stroke-linejoin='round'/%3E%3C/svg%3E");
     border-top: 1px dashed var(--line-mid);
 }
 
+/* ---- Feedback card: the child workflow that outlives the booking ---- */
+
+.feedback-intro {
+    margin-bottom: 1rem;
+    color: var(--muted);
+}
+
+/* A banner inside the card keeps its distance from the facts below it. */
+.card .banner {
+    margin-bottom: 1rem;
+}
+
+.feedback-actions {
+    margin-top: 1.2rem;
+}
+
+/* Filled stars in the brand yellow, outlined in navy like the Signal diamond: yellow alone is under 3:1 on white.
+   The stars are decoration; the "4/5" text next to them carries the rating. */
+.star-filled,
+.star-option.star-on {
+    color: var(--yellow);
+    -webkit-text-stroke: 1px var(--navy);
+}
+
+.star-empty {
+    color: var(--line-mid);
+}
+
+.stars {
+    letter-spacing: 0.1em;
+}
+
+/* The star picker of the rating dialog: a radio group whose radios are hidden behind their star. */
+.star-input {
+    margin: 0 0 1rem;
+    padding: 0;
+    border: 0;
+}
+
+.star-input legend {
+    margin-bottom: 0.35rem;
+    padding: 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.star-options {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.star-option {
+    padding: 0 0.1rem;
+    border-radius: var(--radius-sm);
+    color: var(--line-mid);
+    font-size: 2rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+/* The radio itself is hidden, so its keyboard focus ring goes on the star around it. */
+.star-option:has(:focus-visible) {
+    outline: 3px solid var(--blue);
+    outline-offset: 2px;
+}
+
+.star-value {
+    margin-left: 0.5rem;
+    color: var(--muted);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+textarea.input {
+    resize: vertical;
+}
+
 /* ---- Dialogs (native <dialog>, opened with showModal()) ---- */
 
 .dialog {
@@ -1013,6 +1104,19 @@ stroke-linejoin='round'/%3E%3C/svg%3E");
 
 .badge-CANCELLED {
     --status-color: var(--error);
+}
+
+/* States of the feedback child workflow. */
+.badge-WAITING {
+    --status-color: var(--blue);
+}
+
+.badge-RATED {
+    --status-color: var(--success);
+}
+
+.badge-EXPIRED {
+    --status-color: var(--muted);
 }
 
 /* ---- State machine diagram: inline SVG built by the detail page from the view() Query ---- */

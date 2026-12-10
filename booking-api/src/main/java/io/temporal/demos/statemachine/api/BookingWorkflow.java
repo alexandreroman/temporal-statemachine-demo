@@ -22,6 +22,11 @@ import io.temporal.workflow.WorkflowMethod;
  * {@link Bookings#BOOKING_STATUS} search attribute: it is served by the Temporal server alone, but it is eventually
  * consistent.
  *
+ * <p><b>A child workflow for the feedback.</b> Once the ride is completed, the booking starts a
+ * {@link FeedbackWorkflow} child with the {@code ABANDON} parent close policy, waits for the child to start (not for
+ * its result), and completes. The child collects the customer's rating on its own, after the booking has closed; the
+ * view names it in {@link BookingView#feedbackWorkflowId()}.
+ *
  * <p><b>Handler descriptions.</b> Each handler {@code description} is returned in the workflow definition by the
  * built-in {@code __temporal_workflow_metadata} Query, which a running worker answers and which the Temporal UI and
  * {@code temporal workflow metadata} read. An Update or a Signal has no per-call summary, unlike an activity: the

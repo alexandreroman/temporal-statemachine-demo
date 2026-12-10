@@ -1,9 +1,11 @@
 # Temporal State Machine Demo
 
 Demo of how Temporal replaces a hand-rolled state machine, with taxi
-booking as the use case: a Spring Boot worker runs the booking workflow,
-a Spring Boot web frontend starts, lists, queries, updates and signals
-bookings. The live demo steps are in [DEMO.md](DEMO.md).
+booking as the use case: a Spring Boot worker runs the booking workflow
+and the feedback child workflow each completed booking starts, a Spring
+Boot web frontend starts, lists, queries, updates and signals bookings,
+and queries and rates their feedback. The live demo steps are in
+[DEMO.md](DEMO.md).
 
 See [README.md](README.md) for full documentation.
 
@@ -51,12 +53,14 @@ runs `make app-up`, *Dev* runs `make dev`. CI builds no image.
 
 ## Modules
 
-- `booking-api` — shared contract (workflow interface, records,
-  constants); plain jar, no Spring.
-- `booking-worker` — Spring Boot app running the Temporal Worker:
-  workflow, fake activities with failure injection, tests.
+- `booking-api` — shared contract (booking and feedback workflow
+  interfaces, records, constants); plain jar, no Spring.
+- `booking-worker` — Spring Boot app running the Temporal Worker: the
+  booking workflow and its feedback child workflow, fake activities with
+  failure injection, tests.
 - `booking-frontend` — Spring Boot web app, Temporal client only:
-  starts, lists, queries, updates and signals bookings.
+  starts, lists, queries, updates and signals bookings; queries and
+  updates (rates) the feedback child.
 
 ## Agents
 
@@ -103,8 +107,9 @@ not shared with the team.
 - Follow standard Markdown conventions: blank line
   before and after headings, blank line before and
   after lists, fenced code blocks with a language tag
-- Every business rule lives in `BookingWorkflowImpl` and its
-  transition table; the frontend never decides what is allowed.
+- Business rules live in the workflows (`BookingWorkflowImpl` and its
+  transition table, `FeedbackWorkflowImpl`); the frontend never decides
+  what is allowed.
 - Workflow code stays deterministic: time from
   `Workflow.currentTimeMillis()`, waiting with `Workflow.await`,
   I/O only in activities.

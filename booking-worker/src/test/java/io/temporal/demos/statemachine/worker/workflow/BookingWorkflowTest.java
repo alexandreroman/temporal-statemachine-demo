@@ -7,16 +7,19 @@ import static io.temporal.demos.statemachine.api.BookingStatus.CONFIRMED;
 import static io.temporal.demos.statemachine.api.BookingStatus.DRIVER_ASSIGNED;
 import static io.temporal.demos.statemachine.api.BookingStatus.PICKED_UP;
 import static io.temporal.demos.statemachine.api.BookingStatus.REQUESTED;
+import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.awaitFeedbackState;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.awaitSignalCount;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.awaitStatus;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.currentDetailsOf;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.metadataOf;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.mockActivities;
+import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.mockFeedbackActivities;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.newEnvironment;
-import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.registerBookingWorkflow;
+import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.registerWorkflows;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.requestWithPickupIn;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.resultOf;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.start;
+import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.startFeedback;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.summariesOf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
@@ -33,8 +36,10 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
 import io.temporal.api.enums.v1.EventType;
+import io.temporal.api.enums.v1.WorkflowExecutionStatus;
 import io.temporal.api.sdk.v1.WorkflowInteractionDefinition;
 import io.temporal.client.WorkflowClient;
+import io.temporal.client.WorkflowNotFoundException;
 import io.temporal.client.WorkflowOptions;
 import io.temporal.client.WorkflowStub;
 import io.temporal.client.WorkflowUpdateException;
@@ -46,9 +51,13 @@ import org.junit.jupiter.api.Test;
 
 import io.temporal.demos.statemachine.api.BookingWorkflow;
 import io.temporal.demos.statemachine.api.Bookings;
+import io.temporal.demos.statemachine.api.FeedbackRequest;
+import io.temporal.demos.statemachine.api.FeedbackState;
+import io.temporal.demos.statemachine.api.FeedbackWorkflow;
 import io.temporal.demos.statemachine.api.ReceivedSignal;
 import io.temporal.demos.statemachine.api.Transition;
 import io.temporal.demos.statemachine.worker.activity.BookingActivities;
+import io.temporal.demos.statemachine.worker.activity.FeedbackActivities;
 
 /**
  * Runs the real workflow against an in-memory Temporal service with mocked activities. The service skips time while
@@ -58,15 +67,17 @@ class BookingWorkflowTest {
     private TestWorkflowEnvironment env;
     private WorkflowClient client;
     private BookingActivities activities;
+    private FeedbackActivities feedbackActivities;
 
     @BeforeEach
     void setUp() {
         env = newEnvironment();
 
         var worker = env.newWorker(Bookings.TASK_QUEUE);
-        registerBookingWorkflow(worker);
+        registerWorkflows(worker);
         activities = mockActivities();
-        worker.registerActivitiesImplementations(activities);
+        feedbackActivities = mockFeedbackActivities();
+        worker.registerActivitiesImplementations(activities, feedbackActivities);
 
         env.start();
         client = env.getWorkflowClient();
@@ -103,6 +114,75 @@ class BookingWorkflowTest {
                 "Notify customer: ride completed");
         assertThat(summariesOf(client, booking, EventType.EVENT_TYPE_TIMER_STARTED))
                 .containsExactly("Driver assignment deadline");
+    }
+
+    @Test
+    void completedBookingStartsAFeedbackChildThatOutlivesIt() {
+        var request = requestWithPickupIn(env, Duration.ofHours(1));
+        var booking = start(client, request);
+        awaitStatus(booking, CONFIRMED);
+        booking.driverAssigned("driver-7");
+        booking.pickUp();
+        booking.dropOff();
+
+        assertThat(resultOf(booking)).isEqualTo(COMPLETED);
+
+        // The booking has completed; its child, abandoned on purpose, is still running and waiting for the rating.
+        var feedbackWorkflowId = Bookings.feedbackWorkflowId(request.bookingId());
+        assertThat(feedbackWorkflowId).isEqualTo("booking-" + request.bookingId() + "-feedback");
+        assertThat(booking.view().feedbackWorkflowId()).isEqualTo(feedbackWorkflowId);
+        var feedback = client.newWorkflowStub(FeedbackWorkflow.class, feedbackWorkflowId);
+        var description = WorkflowStub.fromTyped(feedback).describe();
+        assertThat(description.getStatus()).isEqualTo(WorkflowExecutionStatus.WORKFLOW_EXECUTION_STATUS_RUNNING);
+        assertThat(description.getParentExecution().getWorkflowId())
+                .isEqualTo(Bookings.workflowId(request.bookingId()));
+        assertThat(description.getStaticSummary()).isEqualTo("Collect the customer's rating");
+        var feedbackView = feedback.view();
+        assertThat(feedbackView.state()).isEqualTo(FeedbackState.WAITING);
+        assertThat(feedbackView.request())
+                .isEqualTo(new FeedbackRequest(request.bookingId(), request.customerName(), "driver-7"));
+        assertThat(currentDetailsOf(booking))
+                .isEqualTo("**Status:** COMPLETED\n\nRide completed. The child workflow `" + feedbackWorkflowId
+                        + "` collects the customer's rating and keeps running after this booking closes.");
+
+        // The child goes on without its parent: it can still be rated.
+        assertThat(feedback.rate(5, "Great driver").state()).isEqualTo(FeedbackState.RATED);
+        assertThat(WorkflowStub.fromTyped(feedback).getResult(FeedbackState.class)).isEqualTo(FeedbackState.RATED);
+    }
+
+    // The feedback is an optional follow-up: a child that cannot start (here, a workflow already runs with its ID)
+    // must not fail a ride that is done.
+    @Test
+    void bookingCompletesWhenItsFeedbackChildCannotStart() {
+        var request = requestWithPickupIn(env, Duration.ofHours(1));
+        var startedByHand = startFeedback(client, new FeedbackRequest(request.bookingId(), "Someone else", "driver-1"));
+        awaitFeedbackState(startedByHand, FeedbackState.WAITING);
+        var booking = start(client, request);
+        awaitStatus(booking, CONFIRMED);
+        booking.driverAssigned("driver-7");
+        booking.pickUp();
+        booking.dropOff();
+
+        assertThat(resultOf(booking)).isEqualTo(COMPLETED);
+        assertThat(booking.view().feedbackWorkflowId()).isNull();
+        assertThat(currentDetailsOf(booking)).isEqualTo("**Status:** COMPLETED\n\nRide completed.");
+        // The workflow that held the ID is left alone.
+        assertThat(startedByHand.view().request().customerName()).isEqualTo("Someone else");
+    }
+
+    @Test
+    void cancelledBookingStartsNoFeedbackChild() {
+        var request = requestWithPickupIn(env, Duration.ofHours(1));
+        var booking = start(client, request);
+        awaitStatus(booking, CONFIRMED);
+
+        assertThat(booking.cancel("Customer changed plans")).isEqualTo(CANCELLED);
+        assertThat(resultOf(booking)).isEqualTo(CANCELLED);
+
+        assertThat(booking.view().feedbackWorkflowId()).isNull();
+        var feedback = client.newUntypedWorkflowStub(Bookings.feedbackWorkflowId(request.bookingId()));
+        assertThrows(WorkflowNotFoundException.class, feedback::describe);
+        verify(feedbackActivities, never()).remindToRate(any());
     }
 
     @Test

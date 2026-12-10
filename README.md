@@ -27,6 +27,7 @@ To run the demo live, follow [DEMO.md](DEMO.md).
 | Stuck booking: no cancel / refund   | `cancel` Update runs the saga       |
 | Finding broken bookings             | Visibility query on `BookingStatus` |
 | State lost when a process dies      | Any worker resumes from the history |
+| Follow-up work tied to a record     | Child workflow outlives the booking |
 
 Failure injection presets (Happy path, Flaky payment, Supplier rejects,
 No driver) trigger each scenario in one click; the form draws a random
@@ -100,8 +101,10 @@ container wipes every booking.
 `make test` includes `BookingWorkflowReplayTest`, which replays recorded
 histories (`booking-worker/src/test/resources/histories/`) against the
 current workflow code, so a change that breaks running bookings
-(non-determinism) fails before it ships. The comment at the top of that
-class explains how to refresh a history; without a local `temporal` CLI,
+(non-determinism) fails before it ships. The histories recorded before
+the feedback child stay as they are: they prove that bookings completed
+without the child still replay. The comment at the top of that class
+explains how to record a new history; without a local `temporal` CLI,
 prefix its command with `docker compose exec temporal`.
 
 ## Configuration
@@ -153,14 +156,15 @@ The frontend's Temporal UI link then points to `https://cloud.temporal.io`
 graph LR
     UI[Browser] -->|HTTP| FE[booking-frontend<br/>Temporal client]
     FE -->|start, list, query, update, signal| T[Temporal Service]
-    W[booking-worker<br/>workflow + activities] -->|polls taxi-booking| T
+    W[booking-worker<br/>workflows + activities] -->|polls taxi-booking| T
     W --> A[Fake supplier, payment,<br/>notification activities]
 ```
 
 The frontend holds no business rule: it starts workflows, runs visibility
 queries, reads one booking with the `view()` Query, sends the operator
-actions as Updates and the driver's ETA as the `driverEta` Signal. The
-transition table, the timer and the saga all live in the workflow.
+actions as Updates and the driver's ETA as the `driverEta` Signal, and
+rates a ride through the feedback child's `rate` Update. The transition
+table, the timer and the saga all live in the workflow.
 
 The booking workflow exposes:
 
@@ -178,10 +182,26 @@ gets the answer; a refused Update leaves no trace in the history. A
 Signal is a fact notified fire-and-forget: it is always recorded in the
 history, never answered, and never changes the booking status.
 
+Once the ride is completed, the booking starts a `FeedbackWorkflow`
+child (ID `booking-<id>-feedback`) with the `ABANDON` parent close
+policy, waits for it to start, not for its result, and completes. The
+child collects the customer's rating on its own: it sends one reminder
+after 30 s and closes as `EXPIRED` after 2 minutes without a rating. It
+exposes:
+
+| Handler            | Kind   | Answer                                    |
+| ------------------ | ------ | ----------------------------------------- |
+| `view`             | Query  | State, rating, reminder and deadline      |
+| `rate`             | Update | New view, or refused by its validator     |
+
+Once the child has closed, the Temporal server refuses a `rate` Update
+before any validator runs; the frontend reads the child's result
+(`RATED` or `EXPIRED`) to say why.
+
 | Module             | Description                                            |
 | ------------------ | ------------------------------------------------------ |
-| `booking-api`      | Contract: workflow interface, records, constants       |
-| `booking-worker`   | Worker: `BookingWorkflow`, fake activities, tests      |
+| `booking-api`      | Contract: workflow interfaces, records, constants      |
+| `booking-worker`   | Worker: both workflows, fake activities, tests         |
 | `booking-frontend` | Web app (Thymeleaf, Alpine.js, plain CSS), client only |
 
 ## License

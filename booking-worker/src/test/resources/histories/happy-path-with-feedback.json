@@ -1,0 +1,1166 @@
+{
+  "events": [
+    {
+      "eventId": "1",
+      "eventTime": "2026-12-10T12:27:06.879583085Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_EXECUTION_STARTED",
+      "taskId": "1048665",
+      "workflowExecutionStartedEventAttributes": {
+        "workflowType": {
+          "name": "BookingWorkflow"
+        },
+        "taskQueue": {
+          "name": "taxi-booking",
+          "kind": "TASK_QUEUE_KIND_NORMAL"
+        },
+        "input": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "eyJib29raW5nSWQiOiI4ZmIxOGYiLCJjdXN0b21lck5hbWUiOiJIdWdvIExhdXJlbnQiLCJwaWNrdXBBZGRyZXNzIjoiR3JhbmQgSG90ZWwiLCJkcm9wb2ZmQWRkcmVzcyI6IkJ1c2luZXNzIERpc3RyaWN0IiwicGlja3VwVGltZSI6IjIwMjYtMTItMTBUMTI6NDE6NTguODc3OTkxNTc5WiIsImFzc2lnbm1lbnRMZWFkVGltZSI6NjAuMDAwMDAwMDAwLCJkZW1vIjp7ImFjdGl2aXR5TGF0ZW5jeSI6MC4zMTYwMDAwMDB9fQ=="
+            }
+          ]
+        },
+        "workflowExecutionTimeout": "0s",
+        "workflowRunTimeout": "0s",
+        "workflowTaskTimeout": "10s",
+        "originalExecutionRunId": "01a25feb-ecff-78e4-be76-59f80ae7c971",
+        "identity": "frontend@demo",
+        "firstExecutionRunId": "01a25feb-ecff-78e4-be76-59f80ae7c971",
+        "attempt": 1,
+        "firstWorkflowTaskBackoff": "0s",
+        "memo": {
+          "fields": {
+            "customerName": {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "Ikh1Z28gTGF1cmVudCI="
+            },
+            "pickupTime": {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "IjIwMjYtMTItMTBUMTI6NDE6NTguODc3OTkxNTc5WiI="
+            }
+          }
+        },
+        "header": {},
+        "workflowId": "booking-8fb18f"
+      }
+    },
+    {
+      "eventId": "2",
+      "eventTime": "2026-12-10T12:27:06.879612210Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+      "taskId": "1048666",
+      "workflowTaskScheduledEventAttributes": {
+        "taskQueue": {
+          "name": "taxi-booking",
+          "kind": "TASK_QUEUE_KIND_NORMAL"
+        },
+        "startToCloseTimeout": "10s",
+        "attempt": 1
+      }
+    },
+    {
+      "eventId": "3",
+      "eventTime": "2026-12-10T12:27:06.896362612Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+      "taskId": "1048682",
+      "workflowTaskStartedEventAttributes": {
+        "scheduledEventId": "2",
+        "identity": "worker@demo",
+        "requestId": "a4092af7-ed4b-4da7-98a6-5961e4149fa0",
+        "historySizeBytes": "649"
+      }
+    },
+    {
+      "eventId": "4",
+      "eventTime": "2026-12-10T12:27:07.145982092Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+      "taskId": "1048744",
+      "workflowTaskCompletedEventAttributes": {
+        "scheduledEventId": "2",
+        "startedEventId": "3",
+        "identity": "worker@demo",
+        "workerVersion": {},
+        "sdkMetadata": {
+          "langUsedFlags": [
+            1,
+            3
+          ],
+          "sdkName": "temporal-java",
+          "sdkVersion": "1.42.0"
+        },
+        "meteringMetadata": {}
+      }
+    },
+    {
+      "eventId": "5",
+      "eventTime": "2026-12-10T12:27:07.148571852Z",
+      "eventType": "EVENT_TYPE_UPSERT_WORKFLOW_SEARCH_ATTRIBUTES",
+      "taskId": "1048745",
+      "upsertWorkflowSearchAttributesEventAttributes": {
+        "workflowTaskCompletedEventId": "4",
+        "searchAttributes": {
+          "indexedFields": {
+            "BookingStatus": {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg==",
+                "type": "S2V5d29yZA=="
+              },
+              "data": "IlJFUVVFU1RFRCI="
+            }
+          }
+        }
+      }
+    },
+    {
+      "eventId": "6",
+      "eventTime": "2026-12-10T12:27:07.148585394Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_SCHEDULED",
+      "taskId": "1048746",
+      "userMetadata": {
+        "summary": {
+          "metadata": {
+            "encoding": "anNvbi9wbGFpbg=="
+          },
+          "data": "IlJlc2VydmUgdGF4aSB3aXRoIHN1cHBsaWVyIg=="
+        }
+      },
+      "activityTaskScheduledEventAttributes": {
+        "activityId": "06d1b4ab-0dd0-33e0-8d6d-a5fb387a9ab8",
+        "activityType": {
+          "name": "ReserveWithSupplier"
+        },
+        "taskQueue": {
+          "name": "taxi-booking",
+          "kind": "TASK_QUEUE_KIND_NORMAL"
+        },
+        "header": {},
+        "input": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "eyJib29raW5nSWQiOiI4ZmIxOGYiLCJjdXN0b21lck5hbWUiOiJIdWdvIExhdXJlbnQiLCJwaWNrdXBBZGRyZXNzIjoiR3JhbmQgSG90ZWwiLCJkcm9wb2ZmQWRkcmVzcyI6IkJ1c2luZXNzIERpc3RyaWN0IiwicGlja3VwVGltZSI6IjIwMjYtMTItMTBUMTI6NDE6NTguODc3OTkxNTc5WiIsImFzc2lnbm1lbnRMZWFkVGltZSI6NjAuMDAwMDAwMDAwLCJkZW1vIjp7ImFjdGl2aXR5TGF0ZW5jeSI6MC4zMTYwMDAwMDB9fQ=="
+            }
+          ]
+        },
+        "scheduleToCloseTimeout": "0s",
+        "scheduleToStartTimeout": "0s",
+        "startToCloseTimeout": "10s",
+        "heartbeatTimeout": "0s",
+        "workflowTaskCompletedEventId": "4",
+        "retryPolicy": {
+          "initialInterval": "1s",
+          "backoffCoefficient": 2,
+          "maximumInterval": "5s"
+        }
+      }
+    },
+    {
+      "eventId": "7",
+      "eventTime": "2026-12-10T12:27:07.148596477Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_STARTED",
+      "taskId": "1048757",
+      "activityTaskStartedEventAttributes": {
+        "scheduledEventId": "6",
+        "identity": "worker@demo",
+        "requestId": "02c567e9-9864-4e22-924b-3e644f1372ab",
+        "attempt": 1,
+        "workerVersion": {}
+      }
+    },
+    {
+      "eventId": "8",
+      "eventTime": "2026-12-10T12:27:07.481347630Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_COMPLETED",
+      "taskId": "1048758",
+      "activityTaskCompletedEventAttributes": {
+        "scheduledEventId": "6",
+        "startedEventId": "7",
+        "identity": "worker@demo"
+      }
+    },
+    {
+      "eventId": "9",
+      "eventTime": "2026-12-10T12:27:07.481423339Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+      "taskId": "1048759",
+      "workflowTaskScheduledEventAttributes": {
+        "taskQueue": {
+          "name": "worker@demo:7f33f808-ada9-44dd-bf94-be089d0c68dd",
+          "kind": "TASK_QUEUE_KIND_STICKY",
+          "normalName": "taxi-booking"
+        },
+        "startToCloseTimeout": "10s",
+        "attempt": 1
+      }
+    },
+    {
+      "eventId": "10",
+      "eventTime": "2026-12-10T12:27:07.484329976Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+      "taskId": "1048763",
+      "workflowTaskStartedEventAttributes": {
+        "scheduledEventId": "9",
+        "identity": "worker@demo",
+        "requestId": "a2d7c71b-e853-4df2-b73e-c1794e72ceba",
+        "historySizeBytes": "1616"
+      }
+    },
+    {
+      "eventId": "11",
+      "eventTime": "2026-12-10T12:27:07.498248783Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+      "taskId": "1048768",
+      "workflowTaskCompletedEventAttributes": {
+        "scheduledEventId": "9",
+        "startedEventId": "10",
+        "identity": "worker@demo",
+        "workerVersion": {},
+        "sdkMetadata": {
+          "sdkName": "temporal-java",
+          "sdkVersion": "1.42.0"
+        },
+        "meteringMetadata": {}
+      }
+    },
+    {
+      "eventId": "12",
+      "eventTime": "2026-12-10T12:27:07.498293949Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_SCHEDULED",
+      "taskId": "1048769",
+      "userMetadata": {
+        "summary": {
+          "metadata": {
+            "encoding": "anNvbi9wbGFpbg=="
+          },
+          "data": "IkNhcHR1cmUgcGF5bWVudCI="
+        }
+      },
+      "activityTaskScheduledEventAttributes": {
+        "activityId": "a09ea20a-44e6-3987-8748-8573ed9b4c6c",
+        "activityType": {
+          "name": "CapturePayment"
+        },
+        "taskQueue": {
+          "name": "taxi-booking",
+          "kind": "TASK_QUEUE_KIND_NORMAL"
+        },
+        "header": {},
+        "input": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "eyJib29raW5nSWQiOiI4ZmIxOGYiLCJjdXN0b21lck5hbWUiOiJIdWdvIExhdXJlbnQiLCJwaWNrdXBBZGRyZXNzIjoiR3JhbmQgSG90ZWwiLCJkcm9wb2ZmQWRkcmVzcyI6IkJ1c2luZXNzIERpc3RyaWN0IiwicGlja3VwVGltZSI6IjIwMjYtMTItMTBUMTI6NDE6NTguODc3OTkxNTc5WiIsImFzc2lnbm1lbnRMZWFkVGltZSI6NjAuMDAwMDAwMDAwLCJkZW1vIjp7ImFjdGl2aXR5TGF0ZW5jeSI6MC4zMTYwMDAwMDB9fQ=="
+            }
+          ]
+        },
+        "scheduleToCloseTimeout": "0s",
+        "scheduleToStartTimeout": "0s",
+        "startToCloseTimeout": "10s",
+        "heartbeatTimeout": "0s",
+        "workflowTaskCompletedEventId": "11",
+        "retryPolicy": {
+          "initialInterval": "1s",
+          "backoffCoefficient": 2,
+          "maximumInterval": "5s"
+        }
+      }
+    },
+    {
+      "eventId": "13",
+      "eventTime": "2026-12-10T12:27:07.498313199Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_STARTED",
+      "taskId": "1048821",
+      "activityTaskStartedEventAttributes": {
+        "scheduledEventId": "12",
+        "identity": "worker@demo",
+        "requestId": "ed11ba75-074c-43c7-a933-9ac933b32b11",
+        "attempt": 1,
+        "workerVersion": {}
+      }
+    },
+    {
+      "eventId": "14",
+      "eventTime": "2026-12-10T12:27:07.819160012Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_COMPLETED",
+      "taskId": "1048822",
+      "activityTaskCompletedEventAttributes": {
+        "scheduledEventId": "12",
+        "startedEventId": "13",
+        "identity": "worker@demo"
+      }
+    },
+    {
+      "eventId": "15",
+      "eventTime": "2026-12-10T12:27:07.819168929Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+      "taskId": "1048823",
+      "workflowTaskScheduledEventAttributes": {
+        "taskQueue": {
+          "name": "worker@demo:7f33f808-ada9-44dd-bf94-be089d0c68dd",
+          "kind": "TASK_QUEUE_KIND_STICKY",
+          "normalName": "taxi-booking"
+        },
+        "startToCloseTimeout": "10s",
+        "attempt": 1
+      }
+    },
+    {
+      "eventId": "16",
+      "eventTime": "2026-12-10T12:27:07.820185891Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+      "taskId": "1048827",
+      "workflowTaskStartedEventAttributes": {
+        "scheduledEventId": "15",
+        "identity": "worker@demo",
+        "requestId": "c8741cd9-6095-4b71-9cf2-5461d8860524",
+        "historySizeBytes": "2467"
+      }
+    },
+    {
+      "eventId": "17",
+      "eventTime": "2026-12-10T12:27:07.827022794Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+      "taskId": "1048832",
+      "workflowTaskCompletedEventAttributes": {
+        "scheduledEventId": "15",
+        "startedEventId": "16",
+        "identity": "worker@demo",
+        "workerVersion": {},
+        "sdkMetadata": {
+          "sdkName": "temporal-java",
+          "sdkVersion": "1.42.0"
+        },
+        "meteringMetadata": {}
+      }
+    },
+    {
+      "eventId": "18",
+      "eventTime": "2026-12-10T12:27:07.827259337Z",
+      "eventType": "EVENT_TYPE_UPSERT_WORKFLOW_SEARCH_ATTRIBUTES",
+      "taskId": "1048833",
+      "upsertWorkflowSearchAttributesEventAttributes": {
+        "workflowTaskCompletedEventId": "17",
+        "searchAttributes": {
+          "indexedFields": {
+            "BookingStatus": {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg==",
+                "type": "S2V5d29yZA=="
+              },
+              "data": "IkNPTkZJUk1FRCI="
+            }
+          }
+        }
+      }
+    },
+    {
+      "eventId": "19",
+      "eventTime": "2026-12-10T12:27:07.827282920Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_SCHEDULED",
+      "taskId": "1048834",
+      "userMetadata": {
+        "summary": {
+          "metadata": {
+            "encoding": "anNvbi9wbGFpbg=="
+          },
+          "data": "Ik5vdGlmeSBjdXN0b21lcjogYm9va2luZyBjb25maXJtZWQi"
+        }
+      },
+      "activityTaskScheduledEventAttributes": {
+        "activityId": "8ae19316-8a62-3645-a5bc-e3d0be4cd3a4",
+        "activityType": {
+          "name": "NotifyCustomer"
+        },
+        "taskQueue": {
+          "name": "taxi-booking",
+          "kind": "TASK_QUEUE_KIND_NORMAL"
+        },
+        "header": {},
+        "input": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "eyJib29raW5nSWQiOiI4ZmIxOGYiLCJjdXN0b21lck5hbWUiOiJIdWdvIExhdXJlbnQiLCJwaWNrdXBBZGRyZXNzIjoiR3JhbmQgSG90ZWwiLCJkcm9wb2ZmQWRkcmVzcyI6IkJ1c2luZXNzIERpc3RyaWN0IiwicGlja3VwVGltZSI6IjIwMjYtMTItMTBUMTI6NDE6NTguODc3OTkxNTc5WiIsImFzc2lnbm1lbnRMZWFkVGltZSI6NjAuMDAwMDAwMDAwLCJkZW1vIjp7ImFjdGl2aXR5TGF0ZW5jeSI6MC4zMTYwMDAwMDB9fQ=="
+            },
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "IllvdXIgYm9va2luZyBpcyBjb25maXJtZWQi"
+            }
+          ]
+        },
+        "scheduleToCloseTimeout": "0s",
+        "scheduleToStartTimeout": "0s",
+        "startToCloseTimeout": "10s",
+        "heartbeatTimeout": "0s",
+        "workflowTaskCompletedEventId": "17",
+        "retryPolicy": {
+          "initialInterval": "1s",
+          "backoffCoefficient": 2,
+          "maximumInterval": "5s"
+        }
+      }
+    },
+    {
+      "eventId": "20",
+      "eventTime": "2026-12-10T12:27:07.827296879Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_STARTED",
+      "taskId": "1048955",
+      "activityTaskStartedEventAttributes": {
+        "scheduledEventId": "19",
+        "identity": "worker@demo",
+        "requestId": "c7051ea0-0e52-4de7-93cd-6fd6e9b0dc82",
+        "attempt": 1,
+        "workerVersion": {}
+      }
+    },
+    {
+      "eventId": "21",
+      "eventTime": "2026-12-10T12:27:08.154828260Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_COMPLETED",
+      "taskId": "1048956",
+      "activityTaskCompletedEventAttributes": {
+        "scheduledEventId": "19",
+        "startedEventId": "20",
+        "identity": "worker@demo"
+      }
+    },
+    {
+      "eventId": "22",
+      "eventTime": "2026-12-10T12:27:08.154836177Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+      "taskId": "1048957",
+      "workflowTaskScheduledEventAttributes": {
+        "taskQueue": {
+          "name": "worker@demo:7f33f808-ada9-44dd-bf94-be089d0c68dd",
+          "kind": "TASK_QUEUE_KIND_STICKY",
+          "normalName": "taxi-booking"
+        },
+        "startToCloseTimeout": "10s",
+        "attempt": 1
+      }
+    },
+    {
+      "eventId": "23",
+      "eventTime": "2026-12-10T12:27:08.155996890Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+      "taskId": "1048961",
+      "workflowTaskStartedEventAttributes": {
+        "scheduledEventId": "22",
+        "identity": "worker@demo",
+        "requestId": "ccf66ee8-44d6-425c-9fb0-3ae1cf4bc6a5",
+        "historySizeBytes": "3490"
+      }
+    },
+    {
+      "eventId": "24",
+      "eventTime": "2026-12-10T12:27:08.165860514Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+      "taskId": "1048965",
+      "workflowTaskCompletedEventAttributes": {
+        "scheduledEventId": "22",
+        "startedEventId": "23",
+        "identity": "worker@demo",
+        "workerVersion": {},
+        "sdkMetadata": {
+          "langUsedFlags": [
+            4
+          ],
+          "sdkName": "temporal-java",
+          "sdkVersion": "1.42.0"
+        },
+        "meteringMetadata": {}
+      }
+    },
+    {
+      "eventId": "25",
+      "eventTime": "2026-12-10T12:27:08.165892222Z",
+      "eventType": "EVENT_TYPE_TIMER_STARTED",
+      "taskId": "1048966",
+      "userMetadata": {
+        "summary": {
+          "metadata": {
+            "encoding": "anNvbi9wbGFpbg=="
+          },
+          "data": "IkRyaXZlciBhc3NpZ25tZW50IGRlYWRsaW5lIg=="
+        }
+      },
+      "timerStartedEventAttributes": {
+        "timerId": "b58c5151-7eea-39d1-9a33-8e4e6f7ba21e",
+        "startToFireTimeout": "830.722s",
+        "workflowTaskCompletedEventId": "24"
+      }
+    },
+    {
+      "eventId": "26",
+      "eventTime": "2026-12-10T12:27:20.976230166Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+      "taskId": "1049302",
+      "workflowTaskScheduledEventAttributes": {
+        "taskQueue": {
+          "name": "worker@demo:7f33f808-ada9-44dd-bf94-be089d0c68dd",
+          "kind": "TASK_QUEUE_KIND_STICKY",
+          "normalName": "taxi-booking"
+        },
+        "startToCloseTimeout": "10s",
+        "attempt": 1
+      }
+    },
+    {
+      "eventId": "27",
+      "eventTime": "2026-12-10T12:27:20.976758877Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+      "taskId": "1049303",
+      "workflowTaskStartedEventAttributes": {
+        "scheduledEventId": "26",
+        "identity": "worker@demo",
+        "requestId": "3796d684-38d4-4a3c-9ee1-50c8c934f3a7",
+        "historySizeBytes": "3788",
+        "workerVersion": {}
+      }
+    },
+    {
+      "eventId": "28",
+      "eventTime": "2026-12-10T12:27:20.999125218Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+      "taskId": "1049304",
+      "workflowTaskCompletedEventAttributes": {
+        "scheduledEventId": "26",
+        "startedEventId": "27",
+        "identity": "worker@demo",
+        "workerVersion": {},
+        "sdkMetadata": {
+          "sdkName": "temporal-java",
+          "sdkVersion": "1.42.0"
+        },
+        "meteringMetadata": {}
+      }
+    },
+    {
+      "eventId": "29",
+      "eventTime": "2026-12-10T12:27:20.999221593Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_EXECUTION_UPDATE_ACCEPTED",
+      "taskId": "1049305",
+      "workflowExecutionUpdateAcceptedEventAttributes": {
+        "protocolInstanceId": "415d4016-cae9-4441-bacb-a3265be6045f",
+        "acceptedRequestMessageId": "415d4016-cae9-4441-bacb-a3265be6045f/request",
+        "acceptedRequestSequencingEventId": "26",
+        "acceptedRequest": {
+          "meta": {
+            "updateId": "415d4016-cae9-4441-bacb-a3265be6045f",
+            "identity": "frontend@demo"
+          },
+          "input": {
+            "header": {},
+            "name": "driverAssigned",
+            "args": {
+              "payloads": [
+                {
+                  "metadata": {
+                    "encoding": "anNvbi9wbGFpbg=="
+                  },
+                  "data": "ImRydi00MiI="
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "eventId": "30",
+      "eventTime": "2026-12-10T12:27:20.999477845Z",
+      "eventType": "EVENT_TYPE_UPSERT_WORKFLOW_SEARCH_ATTRIBUTES",
+      "taskId": "1049306",
+      "eventGroupMarkers": [
+        {
+          "inboundUpdate": {
+            "inboundUpdateId": "415d4016-cae9-4441-bacb-a3265be6045f"
+          }
+        }
+      ],
+      "upsertWorkflowSearchAttributesEventAttributes": {
+        "workflowTaskCompletedEventId": "28",
+        "searchAttributes": {
+          "indexedFields": {
+            "BookingStatus": {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg==",
+                "type": "S2V5d29yZA=="
+              },
+              "data": "IkRSSVZFUl9BU1NJR05FRCI="
+            }
+          }
+        }
+      }
+    },
+    {
+      "eventId": "31",
+      "eventTime": "2026-12-10T12:27:20.999521220Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_EXECUTION_UPDATE_COMPLETED",
+      "taskId": "1049307",
+      "workflowExecutionUpdateCompletedEventAttributes": {
+        "meta": {
+          "updateId": "415d4016-cae9-4441-bacb-a3265be6045f",
+          "identity": "frontend@demo"
+        },
+        "acceptedEventId": "29",
+        "outcome": {
+          "success": {
+            "payloads": [
+              {
+                "metadata": {
+                  "encoding": "anNvbi9wbGFpbg=="
+                },
+                "data": "IkRSSVZFUl9BU1NJR05FRCI="
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "eventId": "32",
+      "eventTime": "2026-12-10T12:27:20.999556595Z",
+      "eventType": "EVENT_TYPE_TIMER_CANCELED",
+      "taskId": "1049308",
+      "timerCanceledEventAttributes": {
+        "timerId": "b58c5151-7eea-39d1-9a33-8e4e6f7ba21e",
+        "startedEventId": "25",
+        "workflowTaskCompletedEventId": "28",
+        "identity": "worker@demo"
+      }
+    },
+    {
+      "eventId": "33",
+      "eventTime": "2026-12-10T12:27:24.921092178Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+      "taskId": "1049320",
+      "workflowTaskScheduledEventAttributes": {
+        "taskQueue": {
+          "name": "worker@demo:7f33f808-ada9-44dd-bf94-be089d0c68dd",
+          "kind": "TASK_QUEUE_KIND_STICKY",
+          "normalName": "taxi-booking"
+        },
+        "startToCloseTimeout": "10s",
+        "attempt": 1
+      }
+    },
+    {
+      "eventId": "34",
+      "eventTime": "2026-12-10T12:27:24.921453096Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+      "taskId": "1049321",
+      "workflowTaskStartedEventAttributes": {
+        "scheduledEventId": "33",
+        "identity": "worker@demo",
+        "requestId": "08915644-861c-4ce3-ac79-fb780903c137",
+        "historySizeBytes": "4654",
+        "workerVersion": {}
+      }
+    },
+    {
+      "eventId": "35",
+      "eventTime": "2026-12-10T12:27:24.925077736Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+      "taskId": "1049322",
+      "workflowTaskCompletedEventAttributes": {
+        "scheduledEventId": "33",
+        "startedEventId": "34",
+        "identity": "worker@demo",
+        "workerVersion": {},
+        "sdkMetadata": {
+          "sdkName": "temporal-java",
+          "sdkVersion": "1.42.0"
+        },
+        "meteringMetadata": {}
+      }
+    },
+    {
+      "eventId": "36",
+      "eventTime": "2026-12-10T12:27:24.925105070Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_EXECUTION_UPDATE_ACCEPTED",
+      "taskId": "1049323",
+      "workflowExecutionUpdateAcceptedEventAttributes": {
+        "protocolInstanceId": "9f3c61ec-aeb6-4641-8bac-b8d7fe9484a1",
+        "acceptedRequestMessageId": "9f3c61ec-aeb6-4641-8bac-b8d7fe9484a1/request",
+        "acceptedRequestSequencingEventId": "33",
+        "acceptedRequest": {
+          "meta": {
+            "updateId": "9f3c61ec-aeb6-4641-8bac-b8d7fe9484a1",
+            "identity": "frontend@demo"
+          },
+          "input": {
+            "header": {},
+            "name": "pickUp"
+          }
+        }
+      }
+    },
+    {
+      "eventId": "37",
+      "eventTime": "2026-12-10T12:27:24.925306654Z",
+      "eventType": "EVENT_TYPE_UPSERT_WORKFLOW_SEARCH_ATTRIBUTES",
+      "taskId": "1049324",
+      "eventGroupMarkers": [
+        {
+          "inboundUpdate": {
+            "inboundUpdateId": "9f3c61ec-aeb6-4641-8bac-b8d7fe9484a1"
+          }
+        }
+      ],
+      "upsertWorkflowSearchAttributesEventAttributes": {
+        "workflowTaskCompletedEventId": "35",
+        "searchAttributes": {
+          "indexedFields": {
+            "BookingStatus": {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg==",
+                "type": "S2V5d29yZA=="
+              },
+              "data": "IlBJQ0tFRF9VUCI="
+            }
+          }
+        }
+      }
+    },
+    {
+      "eventId": "38",
+      "eventTime": "2026-12-10T12:27:24.925328070Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_EXECUTION_UPDATE_COMPLETED",
+      "taskId": "1049325",
+      "workflowExecutionUpdateCompletedEventAttributes": {
+        "meta": {
+          "updateId": "9f3c61ec-aeb6-4641-8bac-b8d7fe9484a1",
+          "identity": "frontend@demo"
+        },
+        "acceptedEventId": "36",
+        "outcome": {
+          "success": {
+            "payloads": [
+              {
+                "metadata": {
+                  "encoding": "anNvbi9wbGFpbg=="
+                },
+                "data": "IlBJQ0tFRF9VUCI="
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "eventId": "39",
+      "eventTime": "2026-12-10T12:27:24.944321523Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+      "taskId": "1049334",
+      "workflowTaskScheduledEventAttributes": {
+        "taskQueue": {
+          "name": "worker@demo:7f33f808-ada9-44dd-bf94-be089d0c68dd",
+          "kind": "TASK_QUEUE_KIND_STICKY",
+          "normalName": "taxi-booking"
+        },
+        "startToCloseTimeout": "10s",
+        "attempt": 1
+      }
+    },
+    {
+      "eventId": "40",
+      "eventTime": "2026-12-10T12:27:24.944635649Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+      "taskId": "1049335",
+      "workflowTaskStartedEventAttributes": {
+        "scheduledEventId": "39",
+        "identity": "worker@demo",
+        "requestId": "5d2eb2aa-afce-4015-ac4c-da2269f8f7e9",
+        "historySizeBytes": "5376",
+        "workerVersion": {}
+      }
+    },
+    {
+      "eventId": "41",
+      "eventTime": "2026-12-10T12:27:24.948700541Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+      "taskId": "1049336",
+      "workflowTaskCompletedEventAttributes": {
+        "scheduledEventId": "39",
+        "startedEventId": "40",
+        "identity": "worker@demo",
+        "workerVersion": {},
+        "sdkMetadata": {
+          "sdkName": "temporal-java",
+          "sdkVersion": "1.42.0"
+        },
+        "meteringMetadata": {}
+      }
+    },
+    {
+      "eventId": "42",
+      "eventTime": "2026-12-10T12:27:24.948727916Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_EXECUTION_UPDATE_ACCEPTED",
+      "taskId": "1049337",
+      "workflowExecutionUpdateAcceptedEventAttributes": {
+        "protocolInstanceId": "718f1a2a-0435-46c9-af6b-3c3af6632f27",
+        "acceptedRequestMessageId": "718f1a2a-0435-46c9-af6b-3c3af6632f27/request",
+        "acceptedRequestSequencingEventId": "39",
+        "acceptedRequest": {
+          "meta": {
+            "updateId": "718f1a2a-0435-46c9-af6b-3c3af6632f27",
+            "identity": "frontend@demo"
+          },
+          "input": {
+            "header": {},
+            "name": "dropOff"
+          }
+        }
+      }
+    },
+    {
+      "eventId": "43",
+      "eventTime": "2026-12-10T12:27:24.948976501Z",
+      "eventType": "EVENT_TYPE_UPSERT_WORKFLOW_SEARCH_ATTRIBUTES",
+      "taskId": "1049338",
+      "eventGroupMarkers": [
+        {
+          "inboundUpdate": {
+            "inboundUpdateId": "718f1a2a-0435-46c9-af6b-3c3af6632f27"
+          }
+        }
+      ],
+      "upsertWorkflowSearchAttributesEventAttributes": {
+        "workflowTaskCompletedEventId": "41",
+        "searchAttributes": {
+          "indexedFields": {
+            "BookingStatus": {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg==",
+                "type": "S2V5d29yZA=="
+              },
+              "data": "IkNPTVBMRVRFRCI="
+            }
+          }
+        }
+      }
+    },
+    {
+      "eventId": "44",
+      "eventTime": "2026-12-10T12:27:24.949001876Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_EXECUTION_UPDATE_COMPLETED",
+      "taskId": "1049339",
+      "workflowExecutionUpdateCompletedEventAttributes": {
+        "meta": {
+          "updateId": "718f1a2a-0435-46c9-af6b-3c3af6632f27",
+          "identity": "frontend@demo"
+        },
+        "acceptedEventId": "42",
+        "outcome": {
+          "success": {
+            "payloads": [
+              {
+                "metadata": {
+                  "encoding": "anNvbi9wbGFpbg=="
+                },
+                "data": "IkNPTVBMRVRFRCI="
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "eventId": "45",
+      "eventTime": "2026-12-10T12:27:24.949016042Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_SCHEDULED",
+      "taskId": "1049340",
+      "userMetadata": {
+        "summary": {
+          "metadata": {
+            "encoding": "anNvbi9wbGFpbg=="
+          },
+          "data": "Ik5vdGlmeSBjdXN0b21lcjogcmlkZSBjb21wbGV0ZWQi"
+        }
+      },
+      "activityTaskScheduledEventAttributes": {
+        "activityId": "d80a47ea-4eb0-33a7-8040-a5ccfafa858a",
+        "activityType": {
+          "name": "NotifyCustomer"
+        },
+        "taskQueue": {
+          "name": "taxi-booking",
+          "kind": "TASK_QUEUE_KIND_NORMAL"
+        },
+        "header": {},
+        "input": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "eyJib29raW5nSWQiOiI4ZmIxOGYiLCJjdXN0b21lck5hbWUiOiJIdWdvIExhdXJlbnQiLCJwaWNrdXBBZGRyZXNzIjoiR3JhbmQgSG90ZWwiLCJkcm9wb2ZmQWRkcmVzcyI6IkJ1c2luZXNzIERpc3RyaWN0IiwicGlja3VwVGltZSI6IjIwMjYtMTItMTBUMTI6NDE6NTguODc3OTkxNTc5WiIsImFzc2lnbm1lbnRMZWFkVGltZSI6NjAuMDAwMDAwMDAwLCJkZW1vIjp7ImFjdGl2aXR5TGF0ZW5jeSI6MC4zMTYwMDAwMDB9fQ=="
+            },
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "IlRoYW5rIHlvdSBmb3IgcmlkaW5nIHdpdGggdXMi"
+            }
+          ]
+        },
+        "scheduleToCloseTimeout": "0s",
+        "scheduleToStartTimeout": "0s",
+        "startToCloseTimeout": "10s",
+        "heartbeatTimeout": "0s",
+        "workflowTaskCompletedEventId": "41",
+        "retryPolicy": {
+          "initialInterval": "1s",
+          "backoffCoefficient": 2,
+          "maximumInterval": "5s"
+        }
+      }
+    },
+    {
+      "eventId": "46",
+      "eventTime": "2026-12-10T12:27:24.949025876Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_STARTED",
+      "taskId": "1049431",
+      "activityTaskStartedEventAttributes": {
+        "scheduledEventId": "45",
+        "identity": "worker@demo",
+        "requestId": "f0469ac8-96b1-4d47-9348-50e88ba223c0",
+        "attempt": 1,
+        "workerVersion": {}
+      }
+    },
+    {
+      "eventId": "47",
+      "eventTime": "2026-12-10T12:27:25.279138476Z",
+      "eventType": "EVENT_TYPE_ACTIVITY_TASK_COMPLETED",
+      "taskId": "1049432",
+      "activityTaskCompletedEventAttributes": {
+        "scheduledEventId": "45",
+        "startedEventId": "46",
+        "identity": "worker@demo"
+      }
+    },
+    {
+      "eventId": "48",
+      "eventTime": "2026-12-10T12:27:25.279165935Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+      "taskId": "1049433",
+      "workflowTaskScheduledEventAttributes": {
+        "taskQueue": {
+          "name": "worker@demo:7f33f808-ada9-44dd-bf94-be089d0c68dd",
+          "kind": "TASK_QUEUE_KIND_STICKY",
+          "normalName": "taxi-booking"
+        },
+        "startToCloseTimeout": "10s",
+        "attempt": 1
+      }
+    },
+    {
+      "eventId": "49",
+      "eventTime": "2026-12-10T12:27:25.281795279Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+      "taskId": "1049437",
+      "workflowTaskStartedEventAttributes": {
+        "scheduledEventId": "48",
+        "identity": "worker@demo",
+        "requestId": "674d6a2e-b3bb-4fb8-a4ba-c2c52eb8662e",
+        "historySizeBytes": "6864"
+      }
+    },
+    {
+      "eventId": "50",
+      "eventTime": "2026-12-10T12:27:25.302882740Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+      "taskId": "1049441",
+      "workflowTaskCompletedEventAttributes": {
+        "scheduledEventId": "48",
+        "startedEventId": "49",
+        "identity": "worker@demo",
+        "workerVersion": {},
+        "sdkMetadata": {
+          "langUsedFlags": [
+            2,
+            5
+          ],
+          "sdkName": "temporal-java",
+          "sdkVersion": "1.42.0"
+        },
+        "meteringMetadata": {}
+      }
+    },
+    {
+      "eventId": "51",
+      "eventTime": "2026-12-10T12:27:25.303055116Z",
+      "eventType": "EVENT_TYPE_MARKER_RECORDED",
+      "taskId": "1049442",
+      "markerRecordedEventAttributes": {
+        "markerName": "Version",
+        "details": {
+          "changeId": {
+            "payloads": [
+              {
+                "metadata": {
+                  "encoding": "anNvbi9wbGFpbg=="
+                },
+                "data": "ImZlZWRiYWNrLWNoaWxkIg=="
+              }
+            ]
+          },
+          "version": {
+            "payloads": [
+              {
+                "metadata": {
+                  "encoding": "anNvbi9wbGFpbg=="
+                },
+                "data": "MQ=="
+              }
+            ]
+          }
+        },
+        "workflowTaskCompletedEventId": "50"
+      }
+    },
+    {
+      "eventId": "52",
+      "eventTime": "2026-12-10T12:27:25.303337200Z",
+      "eventType": "EVENT_TYPE_START_CHILD_WORKFLOW_EXECUTION_INITIATED",
+      "taskId": "1049443",
+      "userMetadata": {
+        "summary": {
+          "metadata": {
+            "encoding": "anNvbi9wbGFpbg=="
+          },
+          "data": "IkNvbGxlY3QgdGhlIGN1c3RvbWVyJ3MgcmF0aW5nIg=="
+        }
+      },
+      "startChildWorkflowExecutionInitiatedEventAttributes": {
+        "namespace": "default",
+        "namespaceId": "01a25fd8-3f07-7601-b842-fcdf23e5763d",
+        "workflowId": "booking-8fb18f-feedback",
+        "workflowType": {
+          "name": "FeedbackWorkflow"
+        },
+        "taskQueue": {
+          "name": "taxi-booking",
+          "kind": "TASK_QUEUE_KIND_NORMAL"
+        },
+        "input": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "eyJib29raW5nSWQiOiI4ZmIxOGYiLCJjdXN0b21lck5hbWUiOiJIdWdvIExhdXJlbnQiLCJkcml2ZXJJZCI6ImRydi00MiJ9"
+            }
+          ]
+        },
+        "workflowExecutionTimeout": "0s",
+        "workflowRunTimeout": "0s",
+        "workflowTaskTimeout": "10s",
+        "parentClosePolicy": "PARENT_CLOSE_POLICY_ABANDON",
+        "workflowTaskCompletedEventId": "50",
+        "workflowIdReusePolicy": "WORKFLOW_ID_REUSE_POLICY_ALLOW_DUPLICATE",
+        "header": {},
+        "inheritBuildId": true
+      }
+    },
+    {
+      "eventId": "53",
+      "eventTime": "2026-12-10T12:27:25.305554792Z",
+      "eventType": "EVENT_TYPE_CHILD_WORKFLOW_EXECUTION_STARTED",
+      "taskId": "1049450",
+      "childWorkflowExecutionStartedEventAttributes": {
+        "namespace": "default",
+        "namespaceId": "01a25fd8-3f07-7601-b842-fcdf23e5763d",
+        "initiatedEventId": "52",
+        "workflowExecution": {
+          "workflowId": "booking-8fb18f-feedback",
+          "runId": "01a25fec-34f8-7d87-95ab-a7a93322e39e"
+        },
+        "workflowType": {
+          "name": "FeedbackWorkflow"
+        },
+        "header": {}
+      }
+    },
+    {
+      "eventId": "54",
+      "eventTime": "2026-12-10T12:27:25.305581376Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_SCHEDULED",
+      "taskId": "1049451",
+      "workflowTaskScheduledEventAttributes": {
+        "taskQueue": {
+          "name": "worker@demo:7f33f808-ada9-44dd-bf94-be089d0c68dd",
+          "kind": "TASK_QUEUE_KIND_STICKY",
+          "normalName": "taxi-booking"
+        },
+        "startToCloseTimeout": "10s",
+        "attempt": 1
+      }
+    },
+    {
+      "eventId": "55",
+      "eventTime": "2026-12-10T12:27:25.307024507Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_STARTED",
+      "taskId": "1049459",
+      "workflowTaskStartedEventAttributes": {
+        "scheduledEventId": "54",
+        "identity": "worker@demo",
+        "requestId": "7f6ee225-1f6f-484a-9029-1b9f3aa4074b",
+        "historySizeBytes": "7758"
+      }
+    },
+    {
+      "eventId": "56",
+      "eventTime": "2026-12-10T12:27:25.314567454Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_TASK_COMPLETED",
+      "taskId": "1049467",
+      "workflowTaskCompletedEventAttributes": {
+        "scheduledEventId": "54",
+        "startedEventId": "55",
+        "identity": "worker@demo",
+        "workerVersion": {},
+        "sdkMetadata": {
+          "sdkName": "temporal-java",
+          "sdkVersion": "1.42.0"
+        },
+        "meteringMetadata": {}
+      }
+    },
+    {
+      "eventId": "57",
+      "eventTime": "2026-12-10T12:27:25.314590413Z",
+      "eventType": "EVENT_TYPE_WORKFLOW_EXECUTION_COMPLETED",
+      "taskId": "1049468",
+      "workflowExecutionCompletedEventAttributes": {
+        "result": {
+          "payloads": [
+            {
+              "metadata": {
+                "encoding": "anNvbi9wbGFpbg=="
+              },
+              "data": "IkNPTVBMRVRFRCI="
+            }
+          ]
+        },
+        "workflowTaskCompletedEventId": "56"
+      }
+    }
+  ]
+}

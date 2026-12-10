@@ -1,15 +1,8 @@
 package io.temporal.demos.statemachine.frontend.booking.detail;
 
-import java.time.Duration;
 import java.time.Instant;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 
 import com.google.protobuf.Timestamp;
-import io.grpc.Context;
-import io.grpc.Status;
-import io.grpc.StatusRuntimeException;
 import io.temporal.api.workflow.v1.PendingActivityInfo;
 import io.temporal.client.WorkflowClient;
 import io.temporal.client.WorkflowException;
@@ -18,11 +11,11 @@ import io.temporal.demos.statemachine.api.BookingView;
 import io.temporal.demos.statemachine.api.BookingWorkflow;
 import io.temporal.demos.statemachine.api.Bookings;
 import io.temporal.demos.statemachine.frontend.FrontendProperties;
+import io.temporal.demos.statemachine.frontend.booking.BoundedQueries;
 import io.temporal.demos.statemachine.frontend.booking.ExecutionStatuses;
 import io.temporal.demos.statemachine.frontend.booking.RecordedFields;
-import jakarta.annotation.PreDestroy;
+import io.temporal.demos.statemachine.frontend.booking.TemporalUiLinks;
 import org.springframework.stereotype.Service;
-import org.springframework.web.util.UriComponentsBuilder;
 
 /**
  * Reads one booking from Temporal. Two calls with different needs: {@code describe()} is answered by the Temporal
@@ -30,24 +23,14 @@ import org.springframework.web.util.UriComponentsBuilder;
  */
 @Service
 class DetailService {
-    private static final String WORKER_UNAVAILABLE = "Worker unavailable — the Query needs a running worker";
-
-    /** How long the detail page waits for the {@code view()} Query before reporting the worker as unavailable. */
-    private static final Duration QUERY_TIMEOUT = Duration.ofSeconds(3);
-
     private final WorkflowClient client;
+    private final BoundedQueries queries;
     private final FrontendProperties properties;
-    /** Cancels a Query call when its deadline passes; gRPC needs a scheduler for that. */
-    private final ScheduledExecutorService queryDeadlines = Executors.newSingleThreadScheduledExecutor();
 
-    DetailService(WorkflowClient client, FrontendProperties properties) {
+    DetailService(WorkflowClient client, BoundedQueries queries, FrontendProperties properties) {
         this.client = client;
+        this.queries = queries;
         this.properties = properties;
-    }
-
-    @PreDestroy
-    void shutdown() {
-        queryDeadlines.shutdownNow();
     }
 
     /**
@@ -63,14 +46,15 @@ class DetailService {
 
         // The Query, on the other hand, runs inside the workflow, on a worker. It is strongly consistent (it reads
         // the live state, unlike visibility) but fails when no worker answers within the query timeout.
+        var workflow = client.newWorkflowStub(BookingWorkflow.class, workflowId);
         BookingView view = null;
         String viewError = null;
         boolean workerUnavailable = false;
         try {
-            view = queryView(workflowId);
+            view = queries.run(workflow::view);
         } catch (WorkflowException e) {
-            workerUnavailable = isWorkerUnavailable(e);
-            viewError = workerUnavailable ? WORKER_UNAVAILABLE : "Query failed: " + e.getMessage();
+            workerUnavailable = BoundedQueries.isWorkerUnavailable(e);
+            viewError = BoundedQueries.failureMessage(e);
         }
 
         return toDetail(description, view, viewError, workerUnavailable, temporalUiUrl(workflowId));
@@ -107,42 +91,9 @@ class DetailService {
                 StateDiagram.of(view));
     }
 
-    /**
-     * Runs the {@code view()} Query within {@link #QUERY_TIMEOUT}. A Query that gets no answer is retried by the SDK
-     * for up to a minute, so the bound is set on the gRPC {@link Context}: both the call and its retries stop once
-     * the deadline passes.
-     */
-    private BookingView queryView(String workflowId) {
-        var workflow = client.newWorkflowStub(BookingWorkflow.class, workflowId);
-        var context = Context.current()
-                .withDeadlineAfter(QUERY_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS, queryDeadlines);
-        var previous = context.attach();
-        try {
-            return workflow.view();
-        } finally {
-            context.detach(previous);
-            context.cancel(null);
-        }
-    }
-
     private String temporalUiUrl(String workflowId) {
-        return UriComponentsBuilder.fromUriString(properties.temporalUiBaseUrl())
-                .pathSegment("namespaces", client.getOptions().getNamespace(), "workflows", workflowId)
-                .toUriString();
-    }
-
-    private static boolean isWorkerUnavailable(WorkflowException exception) {
-        // A missing worker shows up either as the query deadline expiring or, once the server has noticed that
-        // nobody polls the task queue, as an immediate FAILED_PRECONDITION.
-        for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
-            if (cause instanceof StatusRuntimeException grpcError) {
-                var code = grpcError.getStatus().getCode();
-                if (code == Status.Code.DEADLINE_EXCEEDED || code == Status.Code.FAILED_PRECONDITION) {
-                    return true;
-                }
-            }
-        }
-        return false;
+        return TemporalUiLinks.workflowUrl(
+                properties.temporalUiBaseUrl(), client.getOptions().getNamespace(), workflowId);
     }
 
     private static PendingActivity toPendingActivity(PendingActivityInfo activity) {

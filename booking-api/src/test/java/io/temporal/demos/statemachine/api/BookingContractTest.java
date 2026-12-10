@@ -53,7 +53,8 @@ class BookingContractTest {
                 List.of(
                         new ReceivedSignal(
                                 "driverEta", PICKUP_TIME, "-1", false, "Ignored: minutes must be 0 or more", 0),
-                        new ReceivedSignal("driverEta", PICKUP_TIME, "0", true, "Driver 0 min away", 3)));
+                        new ReceivedSignal("driverEta", PICKUP_TIME, "0", true, "Driver 0 min away", 3)),
+                Bookings.feedbackWorkflowId(request.bookingId()));
 
         var readBack = roundTrip(converter, view, BookingView.class);
 
@@ -74,14 +75,15 @@ class BookingContractTest {
                 List.of(),
                 List.of(),
                 null,
-                List.of());
+                List.of(),
+                null);
 
         var payload = converter.toPayload(view).orElseThrow();
         var json = payload.getData().toStringUtf8();
 
         var omittedKeys = List.of(
                 "driverId", "failureReason", "compensations", "availableActions", "stateMachine",
-                "driverEta", "signals", "supplierRejects", "paymentTransientFailures", "from");
+                "driverEta", "signals", "feedbackWorkflowId", "supplierRejects", "paymentTransientFailures", "from");
         for (var key : omittedKeys) {
             assertFalse(json.contains("\"" + key + "\""), key + " should be left out of " + json);
         }
@@ -90,6 +92,52 @@ class BookingContractTest {
         assertEquals(view, readBack);
         assertEquals(List.of(), readBack.stateMachine());
         assertEquals(List.of(), readBack.signals());
+    }
+
+    @Test
+    void feedbackWorkflowIdIsDerivedFromTheBookingId() {
+        assertEquals("booking-8f3a2c-feedback", Bookings.feedbackWorkflowId("8f3a2c"));
+    }
+
+    @Test
+    void ratedFeedbackViewSurvivesTemporalDefaultDataConverter() {
+        var converter = DefaultDataConverter.newDefaultInstance();
+        var view = new FeedbackView(
+                new FeedbackRequest("8f3a2c", "Ada Lovelace", "driver-42"),
+                FeedbackState.RATED,
+                5,
+                "Smooth ride",
+                PICKUP_TIME.plusSeconds(40),
+                true,
+                PICKUP_TIME.plusSeconds(30),
+                PICKUP_TIME.plusSeconds(120));
+
+        assertEquals(view, roundTrip(converter, view, FeedbackView.class));
+    }
+
+    @Test
+    void unratedFeedbackLeavesItsRatingOutOfThePayload() {
+        var converter = DefaultDataConverter.newDefaultInstance();
+        var view = new FeedbackView(
+                new FeedbackRequest("8f3a2c", "Ada Lovelace", "driver-42"),
+                FeedbackState.WAITING,
+                0,
+                null,
+                null,
+                false,
+                PICKUP_TIME.plusSeconds(30),
+                PICKUP_TIME.plusSeconds(120));
+
+        var payload = converter.toPayload(view).orElseThrow();
+        var json = payload.getData().toStringUtf8();
+
+        for (var key : List.of("stars", "comment", "ratedAt", "reminderSent")) {
+            assertFalse(json.contains("\"" + key + "\""), key + " should be left out of " + json);
+        }
+        // A missing rating reads back as 0 stars: "not rated".
+        var readBack = converter.fromPayload(payload, FeedbackView.class, FeedbackView.class);
+        assertEquals(view, readBack);
+        assertEquals(0, readBack.stars());
     }
 
     @Test

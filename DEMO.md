@@ -149,6 +149,68 @@ Signals it keeps in its state.
 an answer; a Signal is a fact notified fire-and-forget: always recorded,
 never answered, and the workflow decides whether to use it.
 
+### 9. Child workflow outlives its booking
+
+Each completed ride starts a feedback child workflow that waits for the
+customer's rating: it sends one reminder 30 s after the drop-off and
+closes 2 minutes after it. Each child counts its own 2 minutes from its
+own drop-off, so finish each ride when the step reaches it. Create three
+*Happy path* bookings and wait until they are `CONFIRMED`.
+
+1. Finish the first booking (*Assign driver*, *Pick up*, *Drop off*):
+   it is the ride left unrated, and its window runs down during the rest
+   of the step. It shows `COMPLETED` and a *Rate the ride* card: state
+   `WAITING`, the deadline counting down, and when the reminder is due
+   (or that it was sent).
+2. In the Temporal UI, the booking is *Completed* while
+   `booking-<id>-feedback` is *Running*. The booking history has a
+   `MarkerRecorded` event, the version marker of `Workflow.getVersion`
+   (bookings recorded before the feedback child replay without it and
+   start no child), then `StartChildWorkflowExecutionInitiated` and
+   `ChildWorkflowExecutionStarted`, then completes: the booking waits for
+   the child to start, not for its result. The booking's *Relationships*
+   tab links to the child, and the child's page links back to its parent.
+3. Finish the second booking, then click *Rate the ride* and send the
+   rating. The card shows `RATED` and the child's execution `Completed`.
+   Click *Try rating anyway*: the toast says *Rating refused: Ride
+   already rated*.
+4. Finish the third booking, then rate it from a terminal, through the
+   Temporal CLI of the dev server container, and query it:
+
+   ```bash
+   docker compose exec temporal \
+     temporal workflow update execute \
+     --workflow-id booking-<id>-feedback \
+     --name rate --input 4 --input '"Smooth ride"'
+   docker compose exec temporal \
+     temporal workflow query \
+     --workflow-id booking-<id>-feedback --name view
+   ```
+
+5. Back on the first booking: its card says the reminder was sent, and
+   the child's history shows the *Remind customer to rate the ride*
+   activity. Once its 2 minutes are up, the child closes as `EXPIRED`.
+   Click *Try rating anyway*: *Rating refused: Feedback window closed*.
+   The server refuses an Update on a closed workflow before any workflow
+   code runs; the frontend reads the child's result to tell why.
+6. Find a booking's child with a visibility query, from a terminal or in
+   the search box of the Temporal UI's workflow list:
+
+   ```bash
+   docker compose exec temporal \
+     temporal workflow list --query "ParentWorkflowId='booking-<id>'"
+   ```
+
+The booking starts the child with the `ABANDON` parent close policy, so
+the child keeps running once the booking completes; with the default,
+`TERMINATE`, it would stop with its parent. Use a child workflow for
+work with its own ID, history, duration and close policy. To organise
+the code of one workflow, activities and plain methods are enough.
+
+**Shows:** a child workflow has a lifecycle of its own: it runs on after
+its parent completes, waits for a person with a durable timer, and
+closes rated or expired.
+
 ## What survives a stopped worker
 
 Use this table to explain step 4:
