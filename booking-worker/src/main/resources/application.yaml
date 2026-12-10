@@ -11,7 +11,7 @@ spring:
     # Registers every @WorkflowImpl and @ActivityImpl found here on the task queue named in the annotation.
     workers-auto-discovery:
       packages:
-        - io.temporal.workshops.booking.taxiride.worker
+        - io.temporal.demos.statemachine.worker
 
 booking:
   retry:

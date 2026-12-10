@@ -1,25 +1,26 @@
 ---
-name: "UI style follows the client's own site"
-description: "Frontend look borrows the client's website layout and palette, never its logo or name"
+name: "UI style: travel-booking look, brand-neutral"
+description: "Navy band, white cards, blue actions, yellow accent; State Machine demo title; no logo or brand name"
 type: project
 ---
 
-# UI style follows the client's own site
+# UI style: travel-booking look, brand-neutral
 
-The frontend's look is modelled on the client's public website: a navy
-header band, white rounded cards, bright blue filled buttons for actions,
-and a yellow accent. Its colours follow the client's palette. The UI shows
-no client logo and no client name. Committed files describe the style in
-generic terms and never name the client or its website.
+The frontend has a travel-booking look: a navy header band, white rounded
+cards, bright blue filled buttons for actions, and a yellow accent. The
+CSS custom properties at the top of `app.css` hold this palette. The UI
+shows no company logo and no brand name, and committed files describe the
+style in generic terms.
 
-The header holds the app's own taxi icon and the "Taxi Booking demo" title,
-both linking to the list. Navigation goes through each page's breadcrumb.
-Page actions such as "New booking" sit in the page body. An action that
-needs input (driver ID, cancellation reason) collects it in a modal dialog.
+The header holds the app's own taxi icon and the "State Machine demo"
+title, both linking to the list; page titles read `<page> · State Machine
+demo`. Navigation goes through each page's breadcrumb. Page actions such
+as "New booking" sit in the page body. An action that needs input (driver
+ID, cancellation reason) collects it in a modal dialog.
 
-**Why:** the audience is the client's own team, and a familiar look makes
-the demo feel like their product while the repository stays unnamed.
+**Why:** a familiar booking-site look makes the taxi booking use case
+concrete for the audience, while the repository stays brand-neutral.
 
 **How to apply:** keep new UI elements within this palette and layout
-vocabulary (the CSS custom properties in `app.css` hold it); never add a
-client logo, a brand name, or wording that names the client.
+vocabulary; never add a company logo, a brand name, or wording that names
+a company.

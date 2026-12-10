@@ -17,7 +17,7 @@ database file nor a volume): restarting or removing the container wipes
 every booking. Bookings survive any number of worker stops; a server
 restart is outside that guarantee.
 
-**Why:** the user wants the workshop's Temporal server deployed with Docker
+**Why:** the user wants the demo's Temporal server deployed with Docker
 Compose, and several workspaces of the project running side by side. The
 user wants the dev server in-memory only.
 

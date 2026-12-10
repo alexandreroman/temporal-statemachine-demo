@@ -20,7 +20,7 @@ error page.
 
 **Why:** the frontend has a single business domain (booking), so a split by
 layer would put everything in one package per layer; a split by use case
-lets workshop attendees open one package and read one whole flow, from the
+lets demo readers open one package and read one whole flow, from the
 endpoint to the Temporal call. The shared advice avoids copying the same
 two exception handlers into four controllers.
 

@@ -78,7 +78,7 @@ case "${1:-}" in
     info_file="$(mktemp /tmp/casper-info.XXXXXX)"
     mv "$info_file" "$info_file.md" && info_file="$info_file.md"
     cat > "$info_file" <<DOC
-# booking-taxi-ride-workshop — workspace stack
+# temporal-state-machine-demo — workspace stack
 
 ## Endpoints
 
@@ -86,7 +86,7 @@ $table
 
 ## Demo
 
-Run the demo script from \`README.md\`. For the Temporal CLI:
+Run the demo script from \`DEMO.md\`. For the Temporal CLI:
 
 \`\`\`bash
 export TEMPORAL_ADDRESS=localhost:$grpc_port
