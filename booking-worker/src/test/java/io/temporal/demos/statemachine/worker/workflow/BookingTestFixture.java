@@ -6,11 +6,15 @@ import static org.mockito.Mockito.withSettings;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 
+import io.temporal.api.enums.v1.EventType;
 import io.temporal.api.enums.v1.IndexedValueType;
+import io.temporal.api.sdk.v1.WorkflowMetadata;
 import io.temporal.client.WorkflowClient;
 import io.temporal.client.WorkflowOptions;
 import io.temporal.client.WorkflowStub;
+import io.temporal.common.converter.DefaultDataConverter;
 import io.temporal.testing.TestEnvironmentOptions;
 import io.temporal.testing.TestWorkflowEnvironment;
 import io.temporal.worker.Worker;
@@ -92,5 +96,27 @@ final class BookingTestFixture {
 
     static BookingStatus resultOf(BookingWorkflow booking) {
         return WorkflowStub.fromTyped(booking).getResult(BookingStatus.class);
+    }
+
+    /** The summaries the Temporal UI shows on the events of the given type, in history order. */
+    static List<String> summariesOf(WorkflowClient client, BookingWorkflow booking, EventType eventType) {
+        var workflowId = WorkflowStub.fromTyped(booking).getExecution().getWorkflowId();
+        // A summary is stored in the event user metadata as a payload, encoded like any other value.
+        return client.fetchHistory(workflowId).getEvents().stream()
+                .filter(event -> event.getEventType() == eventType)
+                .map(event -> DefaultDataConverter.STANDARD_INSTANCE
+                        .fromPayload(event.getUserMetadata().getSummary(), String.class, String.class))
+                .toList();
+    }
+
+    /** What the Temporal UI reads about a running workflow, through the {@code __temporal_workflow_metadata} Query. */
+    static WorkflowMetadata metadataOf(BookingWorkflow booking) {
+        return WorkflowStub.fromTyped(booking)
+                .query(WorkflowClient.QUERY_TYPE_WORKFLOW_METADATA, WorkflowMetadata.class);
+    }
+
+    /** The current details the Temporal UI shows on the workflow page. */
+    static String currentDetailsOf(BookingWorkflow booking) {
+        return metadataOf(booking).getCurrentDetails();
     }
 }

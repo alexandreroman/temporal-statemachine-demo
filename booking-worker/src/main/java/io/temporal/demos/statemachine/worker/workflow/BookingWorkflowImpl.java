@@ -10,13 +10,17 @@ import static io.temporal.demos.statemachine.api.BookingStatus.REQUESTED;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
+import io.temporal.activity.ActivityOptions;
 import io.temporal.failure.ActivityFailure;
 import io.temporal.failure.ApplicationFailure;
 import io.temporal.spring.boot.WorkflowImpl;
 import io.temporal.workflow.Saga;
+import io.temporal.workflow.TimerOptions;
 import io.temporal.workflow.Workflow;
 
 import io.temporal.demos.statemachine.api.BookingAction;
@@ -39,8 +43,15 @@ import io.temporal.demos.statemachine.worker.activity.BookingActivities;
  */
 @WorkflowImpl(taskQueues = Bookings.TASK_QUEUE)
 public class BookingWorkflowImpl implements BookingWorkflow {
-    // No inline options: the worker sets default activity options (timeouts, retries), see BookingActivityOptions.
-    private final BookingActivities activities = Workflow.newActivityStub(BookingActivities.class);
+    // Each activity gets a summary, shown on its event in the Temporal UI timeline. The options are null on purpose:
+    // the stub then keeps the worker default activity options (timeouts, retries, see BookingActivityOptions) and
+    // layers each summary on top of them. Passing ActivityOptions instead would replace those defaults entirely.
+    // The keys are activity type names: the method names, capitalized.
+    private final BookingActivities activities = Workflow.newActivityStub(BookingActivities.class, null, Map.of(
+            "ReserveWithSupplier", withSummary("Reserve taxi with supplier"),
+            "CapturePayment", withSummary("Capture payment"),
+            "RefundPayment", withSummary("Refund payment (compensation)"),
+            "CancelWithSupplier", withSummary("Cancel with supplier (compensation)")));
 
     // The booking state is held in plain fields. Replay rebuilds them, so there is no table to keep in sync.
     private final List<Transition> timeline = new ArrayList<>();
@@ -83,11 +94,12 @@ public class BookingWorkflowImpl implements BookingWorkflow {
         }
 
         transitionTo(CONFIRMED, "Supplier reserved and payment captured");
-        activities.notifyCustomer(request, "Your booking is confirmed");
+        notifyCustomer("Notify customer: booking confirmed", "Your booking is confirmed");
 
         // Durable timer: it is stored by the Temporal server, not held in this JVM. If the worker restarts, the wait
         // goes on where it stopped, so no booking can stay forgotten in CONFIRMED.
-        Workflow.await(timeUntilDeadline(), () -> status != CONFIRMED);
+        var deadlineTimer = TimerOptions.newBuilder().setSummary("Driver assignment deadline").build();
+        Workflow.await(timeUntilDeadline(), deadlineTimer, () -> status != CONFIRMED);
         // Decide from the state, not from the timer result. After a worker restart, the fired timer and pending
         // Updates can arrive in the same workflow task: the handlers may already have assigned a driver or cancelled
         // the booking when the timer is seen as fired. Only a booking still CONFIRMED has missed its deadline.
@@ -101,7 +113,7 @@ public class BookingWorkflowImpl implements BookingWorkflow {
         if (status == CANCELLING) {
             return compensate(saga);
         }
-        activities.notifyCustomer(request, "Thank you for riding with us");
+        notifyCustomer("Notify customer: ride completed", "Thank you for riding with us");
         return COMPLETED;
     }
 
@@ -186,7 +198,7 @@ public class BookingWorkflowImpl implements BookingWorkflow {
         }
         saga.compensate();
         transitionTo(CANCELLED, "Compensations done");
-        activities.notifyCustomer(request, "Your booking is cancelled: " + failureReason);
+        notifyCustomer("Notify customer: booking cancelled", "Your booking is cancelled: " + failureReason);
         // A cancel Update may still be waiting to return its answer: let it finish before the workflow completes.
         Workflow.await(Workflow::isEveryHandlerFinished);
         return CANCELLED;
@@ -201,8 +213,39 @@ public class BookingWorkflowImpl implements BookingWorkflow {
         var at = Instant.ofEpochMilli(Workflow.currentTimeMillis());
         timeline.add(new Transition(status, target, at, reason));
         status = target;
+        // The Temporal UI shows this text on the workflow page. It is not stored in the history: the UI reads it
+        // through the built-in __temporal_workflow_metadata Query, answered by a running worker from the state it
+        // rebuilt from the history. With no worker running, the UI cannot show it.
+        Workflow.setCurrentDetails(currentDetails());
         // Visibility: lets the frontend list and filter bookings by status without querying each workflow.
         Workflow.upsertTypedSearchAttributes(Bookings.BOOKING_STATUS.valueSet(target.name()));
+    }
+
+    /** What the booking is doing or waiting for, in Markdown, as the Temporal UI shows it. */
+    private String currentDetails() {
+        var next = switch (status) {
+            case REQUESTED -> "Reserving the taxi with the supplier, then capturing the payment.";
+            case CONFIRMED -> "Waiting for a driver until " + request.deadline().truncatedTo(ChronoUnit.SECONDS)
+                    + ". Past it, the booking is cancelled and refunded.";
+            case DRIVER_ASSIGNED -> "Driver " + driverId + " is on the way. Waiting for the pick-up.";
+            case PICKED_UP -> "Ride in progress. Waiting for the drop-off.";
+            case COMPLETED -> "Ride completed.";
+            case CANCELLING -> "Undoing the steps already done. Reason: " + failureReason;
+            case CANCELLED -> "Booking cancelled: " + failureReason;
+        };
+        return "**Status:** " + status + "\n\n" + next;
+    }
+
+    private void notifyCustomer(String summary, String message) {
+        // The same activity sends three different messages: a stub per call gives each its own summary. Creating a
+        // stub is not recorded in the history, so it is cheap and keeps the workflow deterministic.
+        var notifier = Workflow.newActivityStub(BookingActivities.class, null, Map.of(
+                "NotifyCustomer", withSummary(summary)));
+        notifier.notifyCustomer(request, message);
+    }
+
+    private static ActivityOptions withSummary(String summary) {
+        return ActivityOptions.newBuilder().setSummary(summary).build();
     }
 
     private Duration timeUntilDeadline() {
