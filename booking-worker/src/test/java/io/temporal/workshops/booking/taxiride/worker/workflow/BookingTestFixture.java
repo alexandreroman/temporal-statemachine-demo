@@ -11,6 +11,7 @@ import io.temporal.api.enums.v1.IndexedValueType;
 import io.temporal.client.WorkflowClient;
 import io.temporal.client.WorkflowOptions;
 import io.temporal.client.WorkflowStub;
+import io.temporal.testing.TestEnvironmentOptions;
 import io.temporal.testing.TestWorkflowEnvironment;
 import io.temporal.worker.Worker;
 import io.temporal.worker.WorkflowImplementationOptions;
@@ -32,7 +33,12 @@ final class BookingTestFixture {
 
     /** Creates an in-memory Temporal service that knows the {@code BookingStatus} search attribute. */
     static TestWorkflowEnvironment newEnvironment() {
-        var env = TestWorkflowEnvironment.newInstance();
+        return newEnvironment(TestEnvironmentOptions.getDefaultInstance());
+    }
+
+    /** Same, with custom options, for instance to register worker interceptors. */
+    static TestWorkflowEnvironment newEnvironment(TestEnvironmentOptions options) {
+        var env = TestWorkflowEnvironment.newInstance(options);
         // The in-memory service only accepts search attributes it knows, like a real namespace.
         env.registerSearchAttribute(Bookings.BOOKING_STATUS.getName(), IndexedValueType.INDEXED_VALUE_TYPE_KEYWORD);
         return env;
