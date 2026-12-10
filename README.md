@@ -1,5 +1,12 @@
 # Temporal State Machine Demo
 
+[![CI][ci-badge]][ci-workflow] [![License][license-badge]][license]
+
+[ci-badge]: https://github.com/alexandreroman/temporal-state-machine-demo/actions/workflows/ci.yml/badge.svg
+[ci-workflow]: https://github.com/alexandreroman/temporal-state-machine-demo/actions/workflows/ci.yml
+[license-badge]: https://img.shields.io/badge/license-Apache--2.0-blue.svg
+[license]: LICENSE
+
 A demo of how Temporal replaces a hand-rolled state machine, with taxi
 booking as the use case. A Spring Boot worker runs one durable workflow
 per booking, and a small web UI starts, lists, inspects and drives
