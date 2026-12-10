@@ -94,6 +94,16 @@ final class BookingTestFixture {
                 .until(() -> booking.view().status() == expected);
     }
 
+    /**
+     * A Signal returns once the server has recorded it, before the workflow has handled it: a test waits until the
+     * view lists the expected number of Signals.
+     */
+    static void awaitSignalCount(BookingWorkflow booking, int expected) {
+        await().atMost(Duration.ofSeconds(10))
+                .pollInterval(Duration.ofMillis(20))
+                .until(() -> booking.view().signals().size() == expected);
+    }
+
     static BookingStatus resultOf(BookingWorkflow booking) {
         return WorkflowStub.fromTyped(booking).getResult(BookingStatus.class);
     }

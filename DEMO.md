@@ -103,6 +103,39 @@ filter and read the visibility query it runs.
 **Shows:** a visibility query on the `BookingStatus` search attribute
 finds broken bookings without a database query.
 
+### 8. Signal vs Update
+
+1. Assign a driver to a `CONFIRMED` booking, then click *Send driver
+   ETA* and submit 5 minutes. The toast only says the Signal was sent:
+   no answer comes back. The timeline shows a *Signal driverEta* entry
+   and the summary shows the ETA next to the driver.
+2. Send another ETA from outside the app: in the Temporal UI, *Send
+   Signal* on the workflow page (name `driverEta`, input `3`), or from a
+   terminal, through the Temporal CLI of the dev server container:
+
+   ```bash
+   docker compose exec temporal \
+     temporal workflow signal --workflow-id booking-<id> \
+     --name driverEta --input 3
+   ```
+
+3. Click *Pick up*, then send an ETA again. The call succeeds, but the
+   timeline marks the Signal as ignored and the status stays
+   `PICKED_UP`.
+4. In the Temporal UI history, the ignored Signal still has its
+   `WorkflowExecutionSignaled` event. Compare with the *Pick up* refused
+   in step 2: an Update the validator rejects leaves no event at all.
+
+Every Signal adds an event to the history. A long-lived workflow that
+receives many of them (a position every second, say) would grow its
+history toward Temporal's limits; it would use Continue-As-New to start
+a fresh history that carries its state over, and would cap the list of
+Signals it keeps in its state.
+
+**Shows:** an Update is a command the workflow accepts or refuses, with
+an answer; a Signal is a fact notified fire-and-forget: always recorded,
+never answered, and the workflow decides whether to use it.
+
 ## What survives a stopped worker
 
 Use this table to explain step 4:
@@ -120,7 +153,9 @@ payment gateway would need an idempotency key, such as the booking ID.
 
 An Update sent while no worker runs is not in the history yet: the server
 holds it in memory until a worker validates it, then records it if
-accepted.
+accepted. A Signal sent meanwhile (*Send driver ETA*) is different: the
+server writes it to the history at once and the call returns; once a
+worker is back, the workflow applies it or ignores it.
 
 ## Reset
 

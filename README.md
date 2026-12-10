@@ -119,14 +119,31 @@ The frontend's Temporal UI link then points to `https://cloud.temporal.io`
 ```mermaid
 graph LR
     UI[Browser] -->|HTTP| FE[booking-frontend<br/>Temporal client]
-    FE -->|start, list, query, update| T[Temporal Service]
+    FE -->|start, list, query, update, signal| T[Temporal Service]
     W[booking-worker<br/>workflow + activities] -->|polls taxi-booking| T
     W --> A[Fake supplier, payment,<br/>notification activities]
 ```
 
 The frontend holds no business rule: it starts workflows, runs visibility
-queries, reads one booking with the `view()` Query and sends Updates. The
+queries, reads one booking with the `view()` Query, sends the operator
+actions as Updates and the driver's ETA as the `driverEta` Signal. The
 transition table, the timer and the saga all live in the workflow.
+
+The booking workflow exposes:
+
+| Handler            | Kind   | Answer                                    |
+| ------------------ | ------ | ----------------------------------------- |
+| `view`             | Query  | Live state, never recorded in the history |
+| `driverAssigned`   | Update | New status, or refused by its validator   |
+| `pickUp`           | Update | New status, or refused by its validator   |
+| `dropOff`          | Update | New status, or refused by its validator   |
+| `cancel`           | Update | `CANCELLED` once the compensations ran    |
+| `driverEta`        | Signal | None: recorded, then applied or ignored   |
+
+An Update is a command: the workflow accepts or refuses it and the caller
+gets the answer; a refused Update leaves no trace in the history. A
+Signal is a fact notified fire-and-forget: it is always recorded in the
+history, never answered, and never changes the booking status.
 
 | Module             | Description                                            |
 | ------------------ | ------------------------------------------------------ |

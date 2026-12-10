@@ -7,6 +7,7 @@ import static io.temporal.demos.statemachine.api.BookingStatus.CONFIRMED;
 import static io.temporal.demos.statemachine.api.BookingStatus.DRIVER_ASSIGNED;
 import static io.temporal.demos.statemachine.api.BookingStatus.PICKED_UP;
 import static io.temporal.demos.statemachine.api.BookingStatus.REQUESTED;
+import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.awaitSignalCount;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.awaitStatus;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.currentDetailsOf;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.metadataOf;
@@ -34,6 +35,7 @@ import java.time.temporal.ChronoUnit;
 import io.temporal.api.enums.v1.EventType;
 import io.temporal.api.sdk.v1.WorkflowInteractionDefinition;
 import io.temporal.client.WorkflowClient;
+import io.temporal.client.WorkflowOptions;
 import io.temporal.client.WorkflowStub;
 import io.temporal.client.WorkflowUpdateException;
 import io.temporal.failure.ApplicationFailure;
@@ -44,6 +46,7 @@ import org.junit.jupiter.api.Test;
 
 import io.temporal.demos.statemachine.api.BookingWorkflow;
 import io.temporal.demos.statemachine.api.Bookings;
+import io.temporal.demos.statemachine.api.ReceivedSignal;
 import io.temporal.demos.statemachine.api.Transition;
 import io.temporal.demos.statemachine.worker.activity.BookingActivities;
 
@@ -120,7 +123,7 @@ class BookingWorkflowTest {
     }
 
     @Test
-    void definitionDescribesTheQueryAndUpdates() {
+    void definitionDescribesTheQueryUpdatesAndSignal() {
         var booking = start(client, requestWithPickupIn(env, Duration.ofHours(1)));
         awaitStatus(booking, CONFIRMED);
 
@@ -137,6 +140,128 @@ class BookingWorkflowTest {
         assertThat(definition.getQueryDefinitionsList())
                 .extracting(WorkflowInteractionDefinition::getName, WorkflowInteractionDefinition::getDescription)
                 .contains(tuple("view", "Current state of the booking, its timeline and the actions allowed now"));
+        assertThat(definition.getSignalDefinitionsList())
+                .extracting(WorkflowInteractionDefinition::getName, WorkflowInteractionDefinition::getDescription)
+                .containsExactly(
+                        tuple("driverEta", "Driver app reports how many minutes away the driver is; last value wins"));
+    }
+
+    @Test
+    void driverEtaWhileDriverAssignedIsAppliedAndTheLastValueWins() {
+        var booking = start(client, requestWithPickupIn(env, Duration.ofHours(1)));
+        awaitStatus(booking, CONFIRMED);
+        booking.driverAssigned("driver-7");
+
+        booking.driverEta(5);
+        awaitSignalCount(booking, 1);
+
+        var view = booking.view();
+        var signal = view.signals().getFirst();
+        // Handled after the three transitions REQUESTED, CONFIRMED and DRIVER_ASSIGNED.
+        assertThat(signal)
+                .isEqualTo(new ReceivedSignal("driverEta", signal.at(), "5", true, "Driver 5 min away", 3));
+        assertThat(view.driverEta().minutes()).isEqualTo(5);
+        assertThat(view.driverEta().reportedAt()).isEqualTo(signal.at());
+        assertThat(view.status()).isEqualTo(DRIVER_ASSIGNED);
+        // A Signal reports a fact: the state machine timeline is unchanged.
+        assertThat(view.timeline())
+                .extracting(Transition::to)
+                .containsExactly(REQUESTED, CONFIRMED, DRIVER_ASSIGNED);
+        assertThat(currentDetailsOf(booking))
+                .startsWith("**Status:** DRIVER_ASSIGNED")
+                .contains("Driver driver-7 is on the way, about 5 min away (reported at "
+                        + signal.at().truncatedTo(ChronoUnit.SECONDS) + ")");
+
+        booking.driverEta(0);
+        awaitSignalCount(booking, 2);
+
+        assertThat(booking.view().driverEta().minutes()).isZero();
+        assertThat(currentDetailsOf(booking)).contains("about 0 min away");
+    }
+
+    @Test
+    void driverEtaWithoutADriverOnTheWayIsIgnoredButRecorded() {
+        var request = requestWithPickupIn(env, Duration.ofHours(1));
+        var booking = start(client, request);
+        awaitStatus(booking, CONFIRMED);
+
+        booking.driverEta(5);
+        awaitSignalCount(booking, 1);
+
+        var confirmedView = booking.view();
+        assertThat(confirmedView.signals().getFirst())
+                .extracting(ReceivedSignal::applied, ReceivedSignal::note)
+                .containsExactly(false, "Ignored: booking is CONFIRMED");
+        assertThat(confirmedView.driverEta()).isNull();
+        assertThat(confirmedView.status()).isEqualTo(CONFIRMED);
+
+        booking.driverAssigned("driver-7");
+        booking.pickUp();
+        booking.driverEta(2);
+        awaitSignalCount(booking, 2);
+
+        var pickedUpView = booking.view();
+        assertThat(pickedUpView.signals().getLast())
+                .extracting(ReceivedSignal::argument, ReceivedSignal::applied, ReceivedSignal::note)
+                .containsExactly("2", false, "Ignored: booking is PICKED_UP");
+        assertThat(pickedUpView.driverEta()).isNull();
+        assertThat(pickedUpView.status()).isEqualTo(PICKED_UP);
+        // Ignoring a Signal does not disturb the workflow: the ride goes on to the end.
+        assertThat(booking.dropOff()).isEqualTo(COMPLETED);
+        assertThat(resultOf(booking)).isEqualTo(COMPLETED);
+        // Unlike an Update its validator rejects, an ignored Signal is in the history all the same.
+        var history = client.fetchHistory(Bookings.workflowId(request.bookingId()));
+        assertThat(history.getEvents())
+                .filteredOn(event -> event.getEventType() == EventType.EVENT_TYPE_WORKFLOW_EXECUTION_SIGNALED)
+                .hasSize(2);
+    }
+
+    @Test
+    void driverEtaSentWithTheStartIsIgnoredWithoutFailingTheWorkflow() {
+        var request = requestWithPickupIn(env, Duration.ofHours(1));
+        var workflowId = Bookings.workflowId(request.bookingId());
+        var options = WorkflowOptions.newBuilder()
+                .setWorkflowId(workflowId)
+                .setTaskQueue(Bookings.TASK_QUEUE)
+                .build();
+        var starter = client.newWorkflowStub(BookingWorkflow.class, options);
+
+        // Signal-With-Start: one call starts the workflow and delivers the Signal, in the same first workflow task.
+        var signalWithStart = client.newSignalWithStartRequest();
+        signalWithStart.add(starter::book, request);
+        signalWithStart.add(starter::driverEta, 5);
+        client.signalWithStart(signalWithStart);
+
+        var booking = client.newWorkflowStub(BookingWorkflow.class, workflowId);
+        awaitStatus(booking, CONFIRMED);
+
+        // The SDK runs the signal handler before the main method has recorded REQUESTED: no status yet.
+        assertThat(booking.view().signals())
+                .singleElement()
+                .extracting(ReceivedSignal::applied, ReceivedSignal::note, ReceivedSignal::afterTransitions)
+                .containsExactly(false, "Ignored: booking not started yet", 0);
+        // The handler ignored the Signal instead of throwing: no workflow task failed.
+        var history = client.fetchHistory(workflowId);
+        assertThat(history.getEvents())
+                .noneMatch(event -> event.getEventType() == EventType.EVENT_TYPE_WORKFLOW_TASK_FAILED);
+    }
+
+    @Test
+    void negativeDriverEtaIsIgnoredButRecorded() {
+        var booking = start(client, requestWithPickupIn(env, Duration.ofHours(1)));
+        awaitStatus(booking, CONFIRMED);
+        booking.driverAssigned("driver-7");
+
+        booking.driverEta(-3);
+        awaitSignalCount(booking, 1);
+
+        var view = booking.view();
+        assertThat(view.signals().getFirst())
+                .extracting(ReceivedSignal::argument, ReceivedSignal::applied, ReceivedSignal::note)
+                .containsExactly("-3", false, "Ignored: minutes must be 0 or more");
+        assertThat(view.driverEta()).isNull();
+        assertThat(view.status()).isEqualTo(DRIVER_ASSIGNED);
+        assertThat(currentDetailsOf(booking)).contains("Driver driver-7 is on the way. Waiting for the pick-up.");
     }
 
     @Test

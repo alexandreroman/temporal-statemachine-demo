@@ -1,6 +1,7 @@
 package io.temporal.demos.statemachine.api;
 
 import io.temporal.workflow.QueryMethod;
+import io.temporal.workflow.SignalMethod;
 import io.temporal.workflow.UpdateMethod;
 import io.temporal.workflow.UpdateValidatorMethod;
 import io.temporal.workflow.WorkflowInterface;
@@ -9,10 +10,12 @@ import io.temporal.workflow.WorkflowMethod;
 /**
  * Durable booking of a taxi ride: one workflow execution per booking, from request to completion or cancellation.
  *
- * <p><b>Updates with validators, not Signals.</b> Operator actions are Updates: the caller waits for the result and
- * gets the new status back. Each Update has a validator that runs before anything is written to the history. When the
- * transition is not allowed, the validator throws, the caller receives the message, and the history stays untouched.
- * A Signal could not do that: it is fire-and-forget, always recorded, and gives no answer to the sender.
+ * <p><b>Updates for commands, a Signal for facts.</b> Operator actions that change the status are Updates with
+ * validators: the caller waits and gets the new status back, or the refusal. Each validator runs before anything is
+ * written to the history; when the transition is not allowed, it throws, the caller receives the message, and the
+ * history stays untouched. The {@link #driverEta(int)} Signal is different: it is a fact the driver app notifies,
+ * fire-and-forget. It has no validator and no answer, so the sender never learns whether the workflow applied it,
+ * and it is recorded in the history ({@code WorkflowExecutionSignaled}) even when the workflow ignores it.
  *
  * <p><b>Query vs visibility.</b> The {@link #view()} Query reads the live state of one running workflow; it needs a
  * worker to answer. Listing and filtering many bookings goes through visibility instead, using the
@@ -21,8 +24,8 @@ import io.temporal.workflow.WorkflowMethod;
  *
  * <p><b>Handler descriptions.</b> Each handler {@code description} is returned in the workflow definition by the
  * built-in {@code __temporal_workflow_metadata} Query, which a running worker answers and which the Temporal UI and
- * {@code temporal workflow metadata} read. An Update has no per-call summary, unlike an activity: the history records
- * its name and arguments, and the description explains what it is for.
+ * {@code temporal workflow metadata} read. An Update or a Signal has no per-call summary, unlike an activity: the
+ * history records its name and arguments, and the description explains what it is for.
  */
 @WorkflowInterface
 public interface BookingWorkflow {
@@ -58,4 +61,11 @@ public interface BookingWorkflow {
 
     @UpdateValidatorMethod(updateName = "cancel")
     void validateCancel(String reason);
+
+    /**
+     * The driver app reports how many minutes away the driver is, repeatedly; the last value wins. A Signal returns
+     * as soon as the Temporal server has recorded it: no worker needs to run, and nothing comes back.
+     */
+    @SignalMethod(description = "Driver app reports how many minutes away the driver is; last value wins")
+    void driverEta(int minutes);
 }

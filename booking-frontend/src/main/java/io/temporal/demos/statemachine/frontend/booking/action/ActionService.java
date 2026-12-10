@@ -9,8 +9,8 @@ import io.temporal.demos.statemachine.api.Bookings;
 import org.springframework.stereotype.Service;
 
 /**
- * Sends the actions of the detail page to a booking as Updates. The workflow decides whether an action is allowed:
- * this class only relays its answer.
+ * Sends the actions of the detail page to a booking: the operator actions as Updates, the driver's ETA as a Signal.
+ * The workflow decides whether an action is allowed: this class only relays its answer, when there is one.
  */
 @Service
 class ActionService {
@@ -38,6 +38,17 @@ class ActionService {
             // The workflow's validator rejected the Update: nothing was written to the history.
             return ActionResult.rejected(rejectionMessage(e));
         }
+    }
+
+    /**
+     * Sends the {@code driverEta} Signal. The call returns once the Temporal server has recorded the Signal in the
+     * history, even with no worker running. The workflow may then ignore it, and the sender never knows: a Signal has
+     * no validator and no answer. The minutes are not checked here either, for the same reason. A closed or unknown
+     * workflow raises {@link io.temporal.client.WorkflowNotFoundException}, which the JSON endpoints answer with 404.
+     */
+    void driverEta(String bookingId, int minutes) {
+        var workflow = client.newWorkflowStub(BookingWorkflow.class, Bookings.workflowId(bookingId));
+        workflow.driverEta(minutes);
     }
 
     /**

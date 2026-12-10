@@ -1,15 +1,31 @@
 package io.temporal.demos.statemachine.frontend.booking.action;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import io.temporal.api.common.v1.WorkflowExecution;
+import io.temporal.client.WorkflowClient;
 import io.temporal.client.WorkflowUpdateException;
+import io.temporal.demos.statemachine.api.BookingWorkflow;
 import io.temporal.failure.ApplicationFailure;
 import org.junit.jupiter.api.Test;
 
 class ActionServiceTest {
     private static final WorkflowExecution EXECUTION =
             WorkflowExecution.newBuilder().setWorkflowId("booking-8f3a2c").build();
+
+    @Test
+    void driverEtaSignalsTheBookingWorkflow() {
+        var client = mock(WorkflowClient.class);
+        var workflow = mock(BookingWorkflow.class);
+        when(client.newWorkflowStub(BookingWorkflow.class, "booking-8f3a2c")).thenReturn(workflow);
+
+        new ActionService(client).driverEta("8f3a2c", 5);
+
+        verify(workflow).driverEta(5);
+    }
 
     @Test
     void rejectionMessageIsTheValidatorMessage() {

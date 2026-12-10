@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** JSON endpoint behind the action buttons of the booking detail page. */
+/** JSON endpoints behind the action buttons of the booking detail page: four Updates and one Signal. */
 @RestController
 @RequestMapping(path = "/api/bookings", produces = MediaType.APPLICATION_JSON_VALUE)
 class ActionApiController {
@@ -29,5 +29,15 @@ class ActionApiController {
         var result = actionService.update(bookingId, action, input == null ? ActionRequest.EMPTY : input);
         var status = result.ok() ? HttpStatus.OK : HttpStatus.CONFLICT;
         return ResponseEntity.status(status).body(result);
+    }
+
+    /**
+     * Sends the driver's ETA as a Signal: 202 with an empty body once the Temporal server has recorded it. There is no
+     * booking status to return, since a Signal gets no answer; the page sees the outcome through the Query.
+     */
+    @PostMapping(path = "/{bookingId}/signals/driverEta", consumes = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity<Void> driverEta(@PathVariable String bookingId, @RequestBody DriverEtaRequest input) {
+        actionService.driverEta(bookingId, input.minutes());
+        return ResponseEntity.accepted().build();
     }
 }
