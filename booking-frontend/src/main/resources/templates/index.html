@@ -15,11 +15,21 @@
     <div class="container page-body">
         <section class="control-box" aria-label="Filters and actions">
             <div class="control-row">
-                <div class="chips" role="group" aria-label="Filter bookings">
-                    <template x-for="option in filters" :key="option.label">
-                        <button type="button" class="chip" :aria-pressed="option === selected"
-                                @click="select(option)" x-text="option.label"></button>
-                    </template>
+                <!-- Each <option> binds its own `selected` rather than x-model on the <select>: x-model would bind
+                     the option's string value, while `selected` holds the option object the rest of the component
+                     reads (`filter`, `status`). -->
+                <div class="filter">
+                    <label for="booking-filter">Show</label>
+                    <select id="booking-filter" class="input select" @change="select(optionFor($event.target.value))">
+                        <template x-for="group in groups" :key="group.label">
+                            <optgroup :label="group.label">
+                                <template x-for="option in group.options" :key="option.value">
+                                    <option :value="option.value" :selected="option === selected"
+                                            x-text="option.label"></option>
+                                </template>
+                            </optgroup>
+                        </template>
+                    </select>
                 </div>
                 <div class="page-actions">
                     <button type="button" class="btn" @click="createRandom()" :disabled="creating">
@@ -89,7 +99,7 @@
 <script>
     function bookingList() {
         return {
-            filters: [],
+            groups: [],
             selected: null,
             query: '',
             bookings: [],
@@ -102,14 +112,35 @@
             init() {
                 // The status names come from the server, so the page never duplicates the BookingStatus enum.
                 const statuses = this.$el.dataset.statuses.split(',');
-                this.filters = [
-                    {label: 'All', filter: 'ALL'},
-                    {label: 'Running', filter: 'RUNNING'},
-                    ...statuses.map(status => ({label: status, filter: 'ALL', status})),
-                    {label: 'Stuck', filter: 'STUCK'},
+                // `value` is the <option>'s unique key; `filter` and `status` are what the API is asked for.
+                const all = {label: 'All', value: 'ALL', filter: 'ALL'};
+                this.groups = [
+                    {
+                        label: 'Execution',
+                        options: [
+                            all,
+                            {label: 'Running', value: 'RUNNING', filter: 'RUNNING'},
+                            {label: 'Stuck', value: 'STUCK', filter: 'STUCK'},
+                        ],
+                    },
+                    {
+                        label: 'Booking status',
+                        options: statuses.map(status => ({
+                            label: status,
+                            value: 'status:' + status,
+                            filter: 'ALL',
+                            status,
+                        })),
+                    },
                 ];
-                this.selected = this.filters[0];
+                this.selected = all;
                 this.load();
+            },
+
+            // The <select> only reports the chosen option's string value.
+            optionFor(value) {
+                const options = this.groups.flatMap(group => group.options);
+                return options.find(option => option.value === value);
             },
 
             url() {

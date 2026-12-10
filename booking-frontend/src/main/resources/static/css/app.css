@@ -13,7 +13,7 @@
     --line: #e7e7e7;
     /* State box outline: between --line and --line-strong. */
     --line-mid: #bdbdbd;
-    /* Control borders (inputs, chips, scenario cards) need a 3:1 contrast against white to be seen as controls;
+    /* Control borders (inputs, selects, scenario cards) need a 3:1 contrast against white to be seen as controls;
        --line is too faint for that. */
     --line-strong: #868686;
     --bg: #f5f5f5;
@@ -136,7 +136,6 @@ label,
 /* Short tokens that read wrong when split: they move to the next line as a whole. */
 .btn,
 .badge,
-.chip,
 .breadcrumb li,
 .time,
 .mono {
@@ -391,6 +390,29 @@ label,
     border-color: var(--blue);
 }
 
+/* A native select drawn like the other inputs. appearance: none drops the platform look, chevron included, so the
+   chevron comes back as an inline SVG (stroke is --muted spelled out: a data URI cannot read CSS variables). */
+.select {
+    padding-right: 2.2rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath \
+d='M1 1l5 5 5-5' fill='none' stroke='%23595959' stroke-width='2' stroke-linecap='round' \
+stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-position: right 0.75rem center;
+    background-repeat: no-repeat;
+    background-size: 0.75rem auto;
+    appearance: none;
+    cursor: pointer;
+}
+
+/* High-contrast modes repaint colours but not the SVG's hard-coded stroke, so the platform arrow comes back. */
+@media (forced-colors: active) {
+    .select {
+        padding-right: 0.6rem;
+        background-image: none;
+        appearance: auto;
+    }
+}
+
 .banner {
     padding: 0.75rem 1rem;
     border-radius: var(--radius-sm);
@@ -469,46 +491,29 @@ label,
 
 /* ---- List page ---- */
 
+/* Two fixed layouts and nothing in between: one row here, a stack under 880 px. Wrapping would give a different
+   arrangement at every width. */
 .control-row {
     display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: 1rem;
 }
 
-.chips {
+.filter {
     display: flex;
-    flex: 1 1 24rem;
-    flex-wrap: wrap;
-    gap: 0.4rem;
+    align-items: center;
+    gap: 0.6rem;
 }
 
-.chip {
-    min-height: 2.25rem;
-    padding: 0 0.9rem;
-    border: 1px solid var(--line-strong);
-    border-radius: 999px;
-    background: var(--surface);
-    color: var(--ink);
-    font-size: 0.85rem;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.chip:hover {
-    background: var(--bg);
-}
-
-.chip[aria-pressed="true"] {
-    border-color: var(--blue);
-    background: var(--blue-tint);
-    color: var(--blue);
+/* Only cancels .input's full width: a select sizes itself to its widest option, so picking another one never moves
+   the row. */
+.filter .select {
+    width: auto;
 }
 
 .page-actions {
     display: flex;
-    flex-wrap: wrap;
     gap: 0.5rem;
 }
 
@@ -581,7 +586,8 @@ label,
     grid-column: 1 / -1;
 }
 
-.field label {
+.field label,
+.filter label {
     font-size: 0.9rem;
     font-weight: 600;
 }
@@ -1006,6 +1012,23 @@ label,
     }
 }
 
+/* The list page controls need about 830 px on one row (filter plus both buttons at the 18 px root size), more than
+   the 760 px phone breakpoint leaves them: below this width they stack. The filter takes a full line, then each
+   action button gets its own full-width line. */
+@media (width < 880px) {
+    .control-row,
+    .page-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    /* min-width: 0 lets the select shrink below its longest option on the narrowest phones. */
+    .filter .select {
+        flex: 1;
+        min-width: 0;
+    }
+}
+
 @media (width < 760px) {
     .state-diagram {
         width: 960px;
@@ -1021,28 +1044,12 @@ label,
 
     /* Touch targets: a fingertip needs more room than a mouse pointer. */
     .btn,
-    .chip,
     .input {
         min-height: 2.75rem;
     }
 
     .hero-end {
         margin-left: 0;
-    }
-
-    /* One scrollable row instead of five rows of chips. The padding (cancelled by the negative margin) leaves room
-       for the focus ring, which the scroll container would otherwise clip. */
-    .chips {
-        flex: 1 1 100%;
-        flex-wrap: nowrap;
-        min-width: 0;
-        margin: -0.4rem;
-        padding: 0.4rem 0.4rem 0.6rem;
-        overflow-x: auto;
-    }
-
-    .chip {
-        flex: none;
     }
 
     .actions .btn {
