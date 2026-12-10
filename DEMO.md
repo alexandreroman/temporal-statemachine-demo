@@ -33,7 +33,9 @@ the Temporal UI shows on the events that worker ran.
 Create a booking with the *Happy path* preset. Once it is `CONFIRMED`,
 click *Assign driver* (a dialog asks for the driver ID; submit it), then
 *Pick up*, *Drop off*. Click *Open in Temporal UI* and walk through the
-event history.
+event history. Each activity and the driver deadline timer show a summary
+in the timeline, and the workflow page shows the current details: its
+status and what it is doing or waiting for.
 
 **Shows:** the event history replaces log-diving.
 

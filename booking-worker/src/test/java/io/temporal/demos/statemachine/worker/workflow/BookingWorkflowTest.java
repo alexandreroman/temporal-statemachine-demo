@@ -8,12 +8,14 @@ import static io.temporal.demos.statemachine.api.BookingStatus.DRIVER_ASSIGNED;
 import static io.temporal.demos.statemachine.api.BookingStatus.PICKED_UP;
 import static io.temporal.demos.statemachine.api.BookingStatus.REQUESTED;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.awaitStatus;
+import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.currentDetailsOf;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.mockActivities;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.newEnvironment;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.registerBookingWorkflow;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.requestWithPickupIn;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.resultOf;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.start;
+import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.summariesOf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -25,6 +27,7 @@ import static org.mockito.Mockito.verify;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 
 import io.temporal.api.enums.v1.EventType;
 import io.temporal.client.WorkflowClient;
@@ -87,6 +90,30 @@ class BookingWorkflowTest {
         assertThat(view.availableActions()).isEmpty();
         assertThat(view.stateMachine()).isEqualTo(BookingTransitions.allTransitions());
         assertThat(searchableStatusOf(booking)).isEqualTo("COMPLETED");
+        assertThat(summariesOf(client, booking, EventType.EVENT_TYPE_ACTIVITY_TASK_SCHEDULED)).containsExactly(
+                "Reserve taxi with supplier",
+                "Capture payment",
+                "Notify customer: booking confirmed",
+                "Notify customer: ride completed");
+        assertThat(summariesOf(client, booking, EventType.EVENT_TYPE_TIMER_STARTED))
+                .containsExactly("Driver assignment deadline");
+    }
+
+    @Test
+    void currentDetailsDescribeWhatTheBookingWaitsFor() {
+        var request = requestWithPickupIn(env, Duration.ofHours(1));
+        var booking = start(client, request);
+        awaitStatus(booking, CONFIRMED);
+
+        assertThat(currentDetailsOf(booking))
+                .startsWith("**Status:** CONFIRMED")
+                .contains("Waiting for a driver until " + request.deadline().truncatedTo(ChronoUnit.SECONDS));
+
+        booking.driverAssigned("driver-7");
+
+        assertThat(currentDetailsOf(booking))
+                .startsWith("**Status:** DRIVER_ASSIGNED")
+                .contains("Driver driver-7 is on the way");
     }
 
     @Test
@@ -141,6 +168,15 @@ class BookingWorkflowTest {
         var cancellation = view.timeline().get(2);
         assertThat(cancellation.to()).isEqualTo(CANCELLING);
         assertThat(cancellation.at()).isAfterOrEqualTo(request.deadline());
+        assertThat(summariesOf(client, booking, EventType.EVENT_TYPE_ACTIVITY_TASK_SCHEDULED)).containsExactly(
+                "Reserve taxi with supplier",
+                "Capture payment",
+                "Notify customer: booking confirmed",
+                "Refund payment (compensation)",
+                "Cancel with supplier (compensation)",
+                "Notify customer: booking cancelled");
+        assertThat(currentDetailsOf(booking))
+                .isEqualTo("**Status:** CANCELLED\n\nBooking cancelled: No driver assigned before the deadline");
     }
 
     @Test
