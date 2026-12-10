@@ -34,13 +34,18 @@ class BookingWorkflowReplayTest {
      * - deadline-while-no-worker: payment retried, every worker killed, and the driver deadline expired while no
      *   worker ran; a fresh worker saw the fired timer and cancelled with compensations. Its tasks ran on three
      *   different workers.
+     * - happy-path-with-feedback: the happy path once the booking starts its feedback child: the version marker of
+     *   Workflow.getVersion("feedback-child"), the child's start, then the booking completes.
      *
-     * The identities in the files are anonymised: worker@demo (the single worker of happy-path), worker-1@demo,
-     * worker-2@demo, ... stand for the worker processes, frontend@demo for the web app.
+     * The identities in the files are anonymised: worker@demo (the single worker of both happy paths),
+     * worker-1@demo, worker-2@demo, ... stand for the worker processes, frontend@demo for the web app.
      *
      * When this test fails after an intended workflow change, protect the workflows already running (for example with
-     * Workflow.getVersion) rather than just re-recording. Once the change is safe, replay the same scenario against
-     * the dev server and refresh the history:
+     * Workflow.getVersion) rather than just re-recording. The feedback child is such a change: the completed-path
+     * histories recorded before it (happy-path, update-while-no-worker) have no version marker, and
+     * BookingWorkflowImpl.startFeedback skips the child for them. Keep those two files as they are: they are the only
+     * test of the DEFAULT_VERSION branch. Once a change is safe, record its scenario against the dev server into a new
+     * file, rather than overwriting an existing one:
      *
      *   temporal workflow show --workflow-id booking-<id> --output json \
      *       > booking-worker/src/test/resources/histories/<name>.json
@@ -52,7 +57,8 @@ class BookingWorkflowReplayTest {
         "happy-path.json",
         "worker-crash-during-cancellation.json",
         "update-while-no-worker.json",
-        "deadline-while-no-worker.json"
+        "deadline-while-no-worker.json",
+        "happy-path-with-feedback.json"
     })
     void historyReplaysWithCurrentCode(String historyFile) throws Exception {
         try (var env = TestWorkflowEnvironment.newInstance()) {

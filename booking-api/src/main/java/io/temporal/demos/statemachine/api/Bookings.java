@@ -32,4 +32,12 @@ public final class Bookings {
     public static String workflowId(String bookingId) {
         return "booking-" + bookingId;
     }
+
+    /**
+     * Derives the ID of a booking's feedback child workflow from the business ID. The ID is predictable, so anyone
+     * can address the feedback by ID, even once the booking has completed and stopped tracking its child.
+     */
+    public static String feedbackWorkflowId(String bookingId) {
+        return workflowId(bookingId) + "-feedback";
+    }
 }

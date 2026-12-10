@@ -2,10 +2,10 @@ package io.temporal.demos.statemachine.frontend.booking.action;
 
 import io.temporal.client.WorkflowClient;
 import io.temporal.client.WorkflowUpdateException;
-import io.temporal.failure.ApplicationFailure;
 import io.temporal.demos.statemachine.api.BookingAction;
 import io.temporal.demos.statemachine.api.BookingWorkflow;
 import io.temporal.demos.statemachine.api.Bookings;
+import io.temporal.demos.statemachine.frontend.booking.UpdateRejections;
 import org.springframework.stereotype.Service;
 
 /**
@@ -36,7 +36,7 @@ class ActionService {
             return ActionResult.accepted(status);
         } catch (WorkflowUpdateException e) {
             // The workflow's validator rejected the Update: nothing was written to the history.
-            return ActionResult.rejected(rejectionMessage(e));
+            return ActionResult.rejected(UpdateRejections.messageOf(e));
         }
     }
 
@@ -49,19 +49,5 @@ class ActionService {
     void driverEta(String bookingId, int minutes) {
         var workflow = client.newWorkflowStub(BookingWorkflow.class, Bookings.workflowId(bookingId));
         workflow.driverEta(minutes);
-    }
-
-    /**
-     * Extracts the validator's message from a rejected Update. The exception thrown by the validator reaches the
-     * client as an {@link ApplicationFailure} somewhere in the cause chain; its original message is the text the
-     * validator wrote, without the type prefix Temporal adds to {@code getMessage()}.
-     */
-    static String rejectionMessage(WorkflowUpdateException exception) {
-        for (Throwable cause = exception.getCause(); cause != null; cause = cause.getCause()) {
-            if (cause instanceof ApplicationFailure failure) {
-                return failure.getOriginalMessage();
-            }
-        }
-        return exception.getMessage();
     }
 }

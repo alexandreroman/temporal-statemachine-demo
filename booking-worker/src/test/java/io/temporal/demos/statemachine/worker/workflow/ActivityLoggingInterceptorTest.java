@@ -5,8 +5,9 @@ import static io.temporal.demos.statemachine.api.BookingStatus.COMPLETED;
 import static io.temporal.demos.statemachine.api.BookingStatus.CONFIRMED;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.awaitStatus;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.mockActivities;
+import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.mockFeedbackActivities;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.newEnvironment;
-import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.registerBookingWorkflow;
+import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.registerWorkflows;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.requestWithPickupIn;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.resultOf;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.start;
@@ -57,9 +58,9 @@ class ActivityLoggingInterceptorTest {
                 .build());
 
         var worker = env.newWorker(Bookings.TASK_QUEUE);
-        registerBookingWorkflow(worker);
+        registerWorkflows(worker);
         activities = mockActivities();
-        worker.registerActivitiesImplementations(activities);
+        worker.registerActivitiesImplementations(activities, mockFeedbackActivities());
 
         env.start();
         client = env.getWorkflowClient();

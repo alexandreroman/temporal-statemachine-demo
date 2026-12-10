@@ -7,8 +7,9 @@ import static io.temporal.demos.statemachine.api.BookingStatus.PICKED_UP;
 import static io.temporal.demos.statemachine.api.BookingStatus.REQUESTED;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.awaitStatus;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.mockActivities;
+import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.mockFeedbackActivities;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.newEnvironment;
-import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.registerBookingWorkflow;
+import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.registerWorkflows;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.requestWithPickupIn;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.resultOf;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.start;
@@ -152,10 +153,10 @@ class WorkerRestartTest {
         assertThat(bookings).allSatisfy(booking -> assertThat(resultOf(booking)).isEqualTo(COMPLETED));
     }
 
-    /** Registers the workflow and fresh activity mocks: each worker process has its own activity instances. */
+    /** Registers the workflows and fresh activity mocks: each worker process has its own activity instances. */
     private static void registerBookingWorker(Worker worker) {
-        registerBookingWorkflow(worker);
-        worker.registerActivitiesImplementations(mockActivities());
+        registerWorkflows(worker);
+        worker.registerActivitiesImplementations(mockActivities(), mockFeedbackActivities());
     }
 
     /** Starts one more worker process, connected to the same Temporal service. */

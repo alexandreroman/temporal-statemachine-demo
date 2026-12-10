@@ -1,5 +1,5 @@
 /**
- * Groups the booking use cases by feature (create, list, detail, action) and holds what they share.
+ * Groups the booking use cases by feature (create, list, detail, action, feedback) and holds what they share.
  *
  * <p>The records exchanged by the JSON endpoints of these packages use the same Jackson annotations as the Temporal
  * payloads of booking-api: {@code NON_DEFAULT} leaves out {@code null}, {@code false}, {@code 0} and empty values, so

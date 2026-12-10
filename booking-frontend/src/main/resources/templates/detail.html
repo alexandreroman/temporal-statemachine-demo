@@ -148,6 +148,78 @@
             </dl>
         </section>
 
+        <!-- The feedback child workflow, read through its own endpoint and its own poll: it is a separate workflow,
+             with its own ID, history and execution status, still Running after the booking has completed. The card
+             appears once the booking's view names the child, and never rebuilds its ID. -->
+        <section class="card" x-show="feedbackWorkflowId" x-cloak aria-labelledby="feedback-title">
+            <div class="card-head">
+                <h2 id="feedback-title">Rate the ride</h2>
+                <a class="btn" target="_blank" rel="noopener" x-show="feedback?.temporalUiUrl"
+                   :href="feedback?.temporalUiUrl">Open in Temporal UI</a>
+            </div>
+            <p class="feedback-intro">
+                Collected by <code x-text="feedbackWorkflowId"></code>, a separate child workflow. The booking only
+                waited for it to start: the child outlives the booking and closes on its own, rated or expired.
+            </p>
+            <p class="banner banner-error" x-show="feedbackError" x-cloak x-text="feedbackError"></p>
+            <p class="banner banner-warning" x-show="feedback?.viewError" x-cloak x-text="feedback?.viewError"></p>
+            <dl class="facts">
+                <div>
+                    <dt>State</dt>
+                    <dd>
+                        <span class="badge" x-show="feedbackState" :class="'badge-' + feedbackState"
+                              x-text="feedbackState"></span>
+                        <span x-show="!feedbackState">—</span>
+                    </dd>
+                </div>
+                <div>
+                    <dt>Execution</dt>
+                    <dd x-text="feedback?.executionStatus ?? '—'"></dd>
+                </div>
+                <div>
+                    <dt>Deadline</dt>
+                    <dd>
+                        <span class="time" x-text="formatTime(feedback?.view?.deadline)"></span>
+                        <span class="time" x-show="feedbackState === 'WAITING'" x-text="feedbackCountdownText()"></span>
+                    </dd>
+                </div>
+                <div>
+                    <dt>Reminder</dt>
+                    <dd x-text="reminderText()"></dd>
+                </div>
+                <div>
+                    <dt>Rating</dt>
+                    <dd>
+                        <!-- The stars are decoration: the "4/5" next to them carries the rating, also for readers
+                             who cannot tell the yellow apart. -->
+                        <span x-show="feedbackStars > 0">
+                            <span class="stars" aria-hidden="true">
+                                <span class="star-filled" x-text="'★'.repeat(feedbackStars)"></span><span
+                                    class="star-empty" x-text="'★'.repeat(5 - feedbackStars)"></span>
+                            </span>
+                            <span x-text="feedbackStars + '/5'"></span>
+                        </span>
+                        <span x-show="feedbackStars === 0" x-text="feedbackState === 'EXPIRED' ? 'None' : '—'"></span>
+                    </dd>
+                </div>
+                <div>
+                    <dt>Comment</dt>
+                    <dd x-text="feedback?.view?.comment ?? '—'"></dd>
+                </div>
+            </dl>
+            <!-- While the child runs, the rating goes to its validator. Once it has closed, the page still offers a
+                 rating, so the demo can show the Temporal server refusing an Update on a closed workflow. -->
+            <div class="actions feedback-actions">
+                <button type="button" class="btn btn-primary" x-show="!feedbackClosed"
+                        @click="openDialog($refs.rateDialog, $el)">Rate the ride</button>
+                <button type="button" class="btn" x-show="feedbackClosed"
+                        @click="openDialog($refs.rateDialog, $el)">Try rating anyway</button>
+            </div>
+            <p class="note" x-show="feedbackClosed">
+                The child workflow has closed: the Temporal server refuses any Update before the workflow could see it.
+            </p>
+        </section>
+
         <section class="card alert alert-error" x-show="view?.failureReason" x-cloak>
             <h2>Failure reason</h2>
             <p x-text="view?.failureReason"></p>
@@ -318,6 +390,41 @@
         </form>
     </dialog>
 
+    <dialog class="dialog" x-ref="rateDialog" aria-labelledby="rate-title" @close="restoreFocus()">
+        <form method="dialog" @submit="rate()">
+            <h2 id="rate-title">Rate the ride</h2>
+            <!-- Radio buttons drawn as stars: the keyboard and screen readers get a plain radio group. autofocus
+                 sits on the checked star, so the dialog opens on the current rating. No range check here: the
+                 feedback workflow's validator decides what it accepts. -->
+            <fieldset class="star-input">
+                <legend>Stars</legend>
+                <div class="star-options">
+                    <template x-for="value in [1, 2, 3, 4, 5]" :key="value">
+                        <label class="star-option" :class="{ 'star-on': value <= ratingStars }">
+                            <input type="radio" name="ratingStars" class="visually-hidden" :value="value"
+                                   x-model.number="ratingStars" :autofocus="value === ratingStars">
+                            <span aria-hidden="true">★</span>
+                            <span class="visually-hidden" x-text="value === 1 ? '1 star' : value + ' stars'"></span>
+                        </label>
+                    </template>
+                    <span class="star-value" x-text="ratingStars + '/5'"></span>
+                </div>
+            </fieldset>
+            <div class="field">
+                <label for="ratingComment">Comment (optional)</label>
+                <textarea id="ratingComment" class="input" rows="2" x-model="ratingComment"></textarea>
+            </div>
+            <p class="note">
+                Sent as the <code>rate</code> Update to the feedback child workflow: it accepts one rating, from 1 to
+                5 stars, before its deadline.
+            </p>
+            <div class="dialog-footer">
+                <button type="button" class="btn" @click="$refs.rateDialog.close()">Close</button>
+                <button type="submit" class="btn btn-primary">Send rating</button>
+            </div>
+        </form>
+    </dialog>
+
     <div class="toasts" role="status" aria-live="polite">
         <template x-for="toast in toasts" :key="toast.id">
             <div class="toast" :class="['toast-' + toast.kind, toast.leaving ? 'toast-leaving' : '']">
@@ -415,6 +522,13 @@
             driverId: 'driver-' + (10 + Math.floor(Math.random() * 90)),
             reason: 'Customer changed plans',
             etaMinutes: 5,
+            ratingStars: 5,
+            ratingComment: 'Smooth ride',
+            // The feedback child, read by its own poll (see refreshFeedback). The ID comes from the booking's view
+            // and is kept once read: it never changes, and the view is missing while no worker runs.
+            feedbackWorkflowId: null,
+            feedback: null,
+            feedbackError: null,
             toasts: [],
             lastToastId: 0,
             dialogTrigger: null,
@@ -472,6 +586,10 @@
                     this.detail = body;
                     this.rememberDeadline(body);
                     this.error = null;
+                    if (body.view?.feedbackWorkflowId && !this.feedbackWorkflowId) {
+                        this.feedbackWorkflowId = body.view.feedbackWorkflowId;
+                        this.refreshFeedback();
+                    }
                     if (body.view && !this.timelineLive) {
                         // $nextTick runs once Alpine has drawn this first timeline.
                         this.$nextTick(() => {
@@ -686,6 +804,115 @@
                     }
                 } catch (e) {
                     this.toast('error', 'Signal driverEta failed: ' + e.message);
+                } finally {
+                    this.dismiss(pending);
+                }
+            },
+
+            // The feedback card's own poll, apart from the booking's: every second while the child runs, so the
+            // reminder, the rating and the expiry show up as they happen. A closed workflow never changes again, so
+            // the poll stops once it has read a closed child's view; without that view (no worker answered the Query),
+            // it tries again every 5 s. With no worker running, the endpoint still answers the child's execution
+            // status, with viewError in place of the view, once the frontend knows the child's ID. Finding that ID
+            // the first time Queries the booking, which needs a worker: until one answers, the card shows the error
+            // and keeps polling.
+            async refreshFeedback() {
+                let nextPollMillis = 1000;
+                try {
+                    const response = await fetch('/api/bookings/' + encodeURIComponent(this.bookingId) + '/feedback');
+                    if (!response.ok) {
+                        throw new Error(await problemDetail(response));
+                    }
+                    this.feedback = await response.json();
+                    this.feedbackError = null;
+                    if (this.feedbackClosed && this.feedback.view) {
+                        nextPollMillis = null;
+                    } else if (this.feedbackClosed) {
+                        nextPollMillis = 5000;
+                    }
+                } catch (e) {
+                    this.feedbackError = 'Cannot load the feedback: ' + e.message;
+                }
+                if (nextPollMillis !== null) {
+                    setTimeout(() => this.refreshFeedback(), nextPollMillis);
+                }
+            },
+
+            get feedbackState() {
+                return this.feedback?.view?.state;
+            },
+
+            // Any status but Running: Completed once rated or expired, or Terminated from the Temporal UI.
+            get feedbackClosed() {
+                const status = this.feedback?.executionStatus;
+                return Boolean(status) && status !== 'Running';
+            },
+
+            // A missing stars means 0: not rated yet.
+            get feedbackStars() {
+                return this.feedback?.view?.stars ?? 0;
+            },
+
+            // E.g. "(closes in 1:42)". Measured with the browser's clock, like the driver deadline bar: the timer that
+            // counts is the child's own, on the Temporal server.
+            feedbackCountdownText() {
+                const deadline = this.feedback?.view?.deadline;
+                if (!deadline) {
+                    return '';
+                }
+                const remainingMillis = Date.parse(deadline) - this.now;
+                if (remainingMillis <= 0) {
+                    return '(passed: the workflow closes the window)';
+                }
+                return '(closes in ' + this.formatDuration(Math.ceil(remainingMillis / 1000)) + ')';
+            },
+
+            // A missing reminderSent means false. The workflow sends a single reminder, and only if no rating has
+            // arrived by then.
+            reminderText() {
+                const view = this.feedback?.view;
+                if (!view) {
+                    return '—';
+                }
+                if (view.reminderSent) {
+                    return 'Sent';
+                }
+                if (view.state !== 'WAITING') {
+                    return 'Not needed';
+                }
+                const due = 'Due at ' + this.formatTime(view.remindAt);
+                const remainingMillis = Date.parse(view.remindAt) - this.now;
+                if (remainingMillis <= 0) {
+                    return due;
+                }
+                return due + ' (in ' + this.formatDuration(Math.ceil(remainingMillis / 1000)) + ')';
+            },
+
+            // Sends the rating as the rate Update and waits for the answer. A refusal comes back as 409 with its
+            // reason: the validator's message while the child runs, or, once it has closed, whether it was rated or
+            // expired. Every other failure is a problem detail. With no worker running, the Temporal server holds the
+            // Update, so the answer comes once a worker is back.
+            async rate() {
+                const pending = this.toast('info', 'Rating: waiting for the feedback workflow…');
+                try {
+                    const response = await fetch(
+                        '/api/bookings/' + encodeURIComponent(this.bookingId) + '/feedback',
+                        {
+                            method: 'POST',
+                            headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify({stars: this.ratingStars, comment: this.ratingComment}),
+                        });
+                    if (response.ok) {
+                        const result = await response.json();
+                        this.toast('success', 'Rating: ' + result.message);
+                    } else if (response.status === 409) {
+                        const result = await response.json();
+                        this.toast('error', 'Rating refused: ' + result.message);
+                    } else {
+                        this.toast('error', 'Rating failed: ' + await problemDetail(response));
+                    }
+                } catch (e) {
+                    this.toast('error', 'Rating failed: ' + e.message);
                 } finally {
                     this.dismiss(pending);
                 }

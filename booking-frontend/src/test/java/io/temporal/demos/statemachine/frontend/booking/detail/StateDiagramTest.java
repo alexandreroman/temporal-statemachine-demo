@@ -189,13 +189,13 @@ class StateDiagramTest {
 
     private static BookingView view(BookingStatus status, List<BookingAction> availableActions, Transition... steps) {
         return new BookingView(
-                null, status, null, List.of(steps), List.of(), null, availableActions, TABLE, null, List.of());
+                null, status, null, List.of(steps), List.of(), null, availableActions, TABLE, null, List.of(), null);
     }
 
     /** A view with no timeline and no available action, drawing the given table. */
     private static BookingView withStateMachine(BookingStatus status, List<AllowedTransition> stateMachine) {
         return new BookingView(
-                null, status, null, List.of(), List.of(), null, List.of(), stateMachine, null, List.of());
+                null, status, null, List.of(), List.of(), null, List.of(), stateMachine, null, List.of(), null);
     }
 
     private static StateDiagram.Node node(StateDiagram diagram, String status) {

@@ -17,5 +17,5 @@
 - [Founding decisions](references/project_founding_decisions.md) — name, groupId, package, license, stack, UI
 - [Specs and plans stay out of Git](references/feedback_untracked_specs.md) — .superlite/, specs and plans are never committed
 - [Demo runs in Docker Compose](references/project_temporal_compose.md) — Temporal + 3 workers + UI under Compose; make dev on host; Casper Run/Dev
-- [Frontend packaged by feature](references/project_frontend_by_feature.md) — create/list/detail/action packages, not layers
+- [Frontend packaged by feature](references/project_frontend_by_feature.md) — create/list/detail/action/feedback packages, not layers
 - [UI style: travel-booking look, powered by Temporal](references/project_ui_style.md) — palette, Durable State Machines title, Temporal logo only
