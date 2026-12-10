@@ -1,0 +1,28 @@
+# Keeps the build context small and free of local or secret files. The
+# Dockerfile copies the Maven Wrapper (mvnw, .mvn/), the poms and each
+# module's src/ explicitly, so none of them may be listed here.
+
+# Build output: the image compiles from the sources.
+**/target/
+
+# Version control, CI and tooling metadata
+.git
+.github/
+.claude/
+.superlite/
+.casper.json
+
+# Per-worktree overrides written by scripts/casper-setup.sh
+config/
+compose.override.yaml
+
+# Local environment files may hold secrets.
+.env*
+
+# IDE files
+.idea
+**/*.iml
+.vscode/
+
+# Docs
+*.md

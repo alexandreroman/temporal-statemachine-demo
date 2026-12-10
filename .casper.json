@@ -3,7 +3,8 @@
     "scripts": {
       "setup": "scripts/casper-setup.sh",
       "teardown": "make infra-down",
-      "run": "make dev"
+      "run": "make app-up",
+      "dev": "make dev"
     }
   }
 }

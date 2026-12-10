@@ -33,35 +33,63 @@ No driver) trigger each scenario in one click.
 
 ## Prerequisites
 
-- JDK 25. The Maven Wrapper (`./mvnw`) downloads Maven.
-- Docker with Compose (or Podman with a Compose provider) for the
-  Temporal dev server.
-- `make`.
+- Docker with Compose v2.24 or later (also usable as Podman's Compose
+  provider) and `make`. That is all the Compose stack needs: the images
+  build the apps from the sources. `COMPOSE` overrides the command, e.g.
+  `make app-up COMPOSE="podman compose"`.
+- For dev mode only: JDK 25 (the Maven Wrapper `./mvnw` downloads
+  Maven).
 
-Run `./mvnw install` and `make infra-up` once while online. After that
-everything runs offline: the UI assets come from WebJars, with no CDN and
-no Node.js.
+Run `make app-up` once while online (for dev mode, `./mvnw install` as
+well). After that everything runs offline: the UI
+assets come from WebJars, with no CDN and no Node.js.
 
 ## Getting Started
+
+```bash
+make app-up       # Temporal, 3 workers and the UI, in the background
+```
+
+It builds the worker and frontend images from the sources, then starts
+Temporal, three workers and the frontend. Run it again after a code
+change: the images are rebuilt. Open
+<http://localhost:8080>, click **New booking**, pick a preset and
+submit. The Temporal UI is on <http://localhost:8233>.
+
+```bash
+docker compose logs -f worker  # follow the workers' logs
+make app-down                  # remove the stack (wipes every booking)
+```
+
+### Dev mode
+
+To work on the code, run the apps on the host with DevTools restart,
+and only Temporal in Compose:
 
 ```bash
 make dev          # Temporal, worker and frontend in one terminal
 ```
 
-Open <http://localhost:8080>, click **New booking**, pick a preset and
-submit. The Temporal UI is on <http://localhost:8233>.
+`make dev` first stops the `worker` and `frontend` containers, which
+would take the same port 8080 and poll the same task queue; Temporal
+and its bookings stay up. To run `make worker` and `make frontend` in
+separate terminals instead, stop them yourself first:
+`docker compose stop worker frontend`.
 
 ## Usage
 
-| Command           | What it does                                         |
-| ----------------- | ---------------------------------------------------- |
-| `make infra-up`   | Starts Temporal with the `BookingStatus` attribute   |
-| `make worker`     | Runs a worker; run it again for one more worker      |
-| `make frontend`   | Runs the UI on port 8080 (`PORT` overrides it)       |
-| `make dev`        | Temporal, worker and frontend together               |
-| `make infra-down` | Removes the Temporal container (wipes every booking) |
-| `make test`       | Runs the tests; no Temporal server needed            |
-| `make build`      | Builds the worker and frontend jars                  |
+| Command                         | What it does                              |
+| ------------------------------- | ----------------------------------------- |
+| `make app-up`                   | Builds and runs Temporal, 3 workers, UI   |
+| `make app-down`                 | Removes the stack (wipes every booking)   |
+| `docker compose logs -f worker` | Follows the workers' logs and identities  |
+| `make infra-up`                 | Starts only Temporal (dev mode)           |
+| `make worker`                   | Runs a host worker; run again for another |
+| `make frontend`                 | Runs the UI on 8080 (`PORT` overrides it) |
+| `make dev`                      | Temporal, host worker and frontend        |
+| `make infra-down`               | Same as `make app-down`                   |
+| `make test`                     | Runs the tests; no Temporal server needed |
+| `make build`                    | Builds the worker and frontend jars       |
 
 The dev server keeps its data in memory: removing or restarting its
 container wipes every booking.
@@ -77,7 +105,9 @@ prefix its command with `docker compose exec temporal`.
 
 Both apps use the Temporal Spring Boot starter properties
 (`spring.temporal.*`). The default profile targets the local dev server
-(`127.0.0.1:7233`, namespace `default`).
+(`127.0.0.1:7233`, namespace `default`). Under Compose, `compose.yaml`
+points them at `temporal:7233` through environment variables (Spring
+relaxed binding, e.g. `SPRING_TEMPORAL_CONNECTION_TARGET`).
 
 | Property (prefix `booking.`)    | Description                | Default      |
 | ------------------------------- | -------------------------- | ------------ |

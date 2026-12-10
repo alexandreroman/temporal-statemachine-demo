@@ -1,15 +1,23 @@
-# Temporal dev server for local development only — NOT for production.
-# Runs the Temporal server, an in-memory database, and the Web UI in a
-# single process: removing the container wipes every booking.
+# The whole demo in containers — for local runs only, NOT for production.
+# `make app-up` (which runs `docker compose up --build`) builds the worker
+# and the frontend from the sources, then starts:
+#
+#   temporal  Temporal dev server: the server, an in-memory database and the
+#             Web UI in a single process. Removing the container wipes every
+#             booking.
+#   worker    three replicas of the booking worker, all polling the same task
+#             queue: Temporal hands each task to whichever worker asks first.
+#   frontend  the booking UI — http://localhost:8080
 #
 # The custom search attribute `BookingStatus` is registered at startup:
 # the workflow upserts it on every transition and the frontend filters
 # bookings with visibility queries such as `BookingStatus='CONFIRMED'`.
 #
-# The worker and the frontend run on the host and connect to
-# `localhost:7233`, namespace `default`. In a Casper worktree,
-# `scripts/casper-setup.sh` remaps the host ports in a generated
-# `compose.override.yaml`.
+# Inside the Compose network the apps reach Temporal at `temporal:7233`,
+# namespace `default`. `make dev` starts only `temporal` and runs the worker
+# and the frontend on the host instead, connected to `localhost:7233`. In a
+# Casper worktree, `scripts/casper-setup.sh` remaps the host ports in a
+# generated `compose.override.yaml`.
 
 services:
   temporal:
@@ -34,3 +42,58 @@ services:
         limits:
           memory: 1G
     restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      target: worker
+    environment:
+      # Spring relaxed binding: overrides spring.temporal.connection.target.
+      SPRING_TEMPORAL_CONNECTION_TARGET: temporal:7233
+    # No published port: a worker only opens outgoing connections to Temporal.
+    # Replicas share one image, and each one reports its own identity
+    # (pid@hostname, the hostname being the container ID) to Temporal.
+    healthcheck:
+      # The worker has no HTTP endpoint to probe. An established connection to
+      # Temporal's gRPC port is the next best sign that it is polling.
+      test: ["CMD-SHELL", "netstat -tn | grep ':7233 ' | grep -q ESTABLISHED"]
+      interval: 10s
+      timeout: 10s
+      retries: 3
+    depends_on:
+      temporal:
+        condition: service_healthy
+    deploy:
+      replicas: 3
+      resources:
+        limits:
+          memory: 512M
+    restart: on-failure
+
+  frontend:
+    build:
+      context: .
+      target: frontend
+    environment:
+      SPRING_TEMPORAL_CONNECTION_TARGET: temporal:7233
+      # Overrides booking.frontend.temporal-ui-base-url. The browser opens this
+      # link, so it is the Temporal UI address seen from the host, not from the
+      # Compose network.
+      BOOKING_FRONTEND_TEMPORALUIBASEURL: http://localhost:8233
+    ports:
+      - "8080:8080"  # Booking UI — http://localhost:8080
+    healthcheck:
+      # A static file: proves the web server answers without querying Temporal.
+      # The image is Alpine-based, so busybox wget stands in for curl.
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8080/favicon.svg"]
+      interval: 10s
+      timeout: 10s
+      retries: 3
+    depends_on:
+      temporal:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    restart: on-failure

@@ -5,26 +5,26 @@ step shows how Temporal handles one pain of a hand-rolled state machine.
 
 ## Before the demo
 
-While online, run `./mvnw install` and `make infra-up` once: everything
-then runs offline. See the [README](README.md#prerequisites) for the
-prerequisites.
+While online, run `make app-up` once: the images are then built and
+everything runs offline. See the
+[README](README.md#prerequisites) for the prerequisites.
 
-Open one terminal per process, because step 4 stops the workers on
-their own:
+Start the stack (in the background), then follow the workers' logs in
+a second terminal:
 
 ```bash
-make infra-up     # Temporal dev server, UI on http://localhost:8233
-make worker       # booking worker
-make frontend     # booking UI on http://localhost:8080
+make app-up                    # Temporal, 3 workers, UI on :8080
+docker compose logs -f worker  # what each worker runs
 ```
 
-Open <http://localhost:8080> and the Temporal UI side by side.
+Open <http://localhost:8080> and the Temporal UI
+(<http://localhost:8233>) side by side.
 
-Start each extra worker only once the previous one has started: every
-`make worker` builds the worker module with Maven, and two builds at the
-same instant break each other. Each worker logs its identity
+Each worker logs its identity
 (`Worker polling the task queue identity="<pid>@<host>"`), the same value
-the Temporal UI shows on the events that worker ran.
+the Temporal UI shows on the events that worker ran. In a container the
+host is the container ID, so the three workers show three identities;
+Compose prefixes each log line with the replica name (`worker-1`, ...).
 
 ## Steps
 
@@ -59,13 +59,14 @@ retries through a `booking_error` table.
 
 ### 4. Several workers, then none
 
-1. Start a second and a third worker (`make worker` in new terminals).
+1. Three workers are already running (`docker compose ps worker`).
 2. Click *Create 10 random bookings*. In the Temporal UI, the events of
    different bookings carry different worker identities.
-3. Open a `CONFIRMED` booking, then stop every worker (Ctrl+C in each
-   terminal). The list still works (check it in another tab). The detail
-   page says the Query needs a running worker and shows the status,
-   customer and pickup time the Temporal server recorded. The driver
+3. Open a `CONFIRMED` booking, then stop every worker
+   (`docker compose stop worker`). The list still works (check it in
+   another tab). The detail page says the Query needs a running worker
+   and shows the status, customer and pickup time the Temporal server
+   recorded. The driver
    deadline bar in the hero keeps running down, since the timer lives on
    the server. Keep that page open: the bar relies on values the page
    read before the workers stopped, so a reload loses it. Once the
@@ -75,10 +76,11 @@ retries through a `booking_error` table.
    server.
 5. Create a *No driver* booking too, and wait about 15 s so that its
    deadline passes while no worker runs.
-6. Restart a single worker. The held Update is validated, then applied
-   (`DRIVER_ASSIGNED`). The *No driver* booking runs, finds its deadline
-   already past and cancels with its compensations. Every timeline is
-   complete.
+6. Restart a single worker
+   (`docker compose up -d --scale worker=1 worker`). The held Update is
+   validated, then applied (`DRIVER_ASSIGNED`). The *No driver* booking
+   runs, finds its deadline already past and cancels with its
+   compensations. Every timeline is complete.
 
 **Shows:** workers hold no booking state; any worker resumes every
 booking from its history.
@@ -165,6 +167,25 @@ worker is back, the workflow applies it or ignores it.
 
 ## Reset
 
-`make infra-down` removes the Temporal container. The dev server keeps
-its data in memory, so this wipes every booking; `make infra-up` starts
-a clean one.
+`make app-down` removes the stack. The dev server keeps its data in
+memory, so this wipes every booking; `make app-up` starts a clean one,
+with three workers again.
+
+## Dev mode
+
+To present from the code, see the [README](README.md#dev-mode). Step 4
+needs one terminal per process, because it stops the workers on their
+own: `make dev` runs the worker and the frontend together, and Ctrl+C
+stops both. Run `docker compose stop worker frontend` first (Temporal
+and its bookings stay up), then:
+
+```bash
+make infra-up     # Temporal dev server, if not running yet
+make frontend     # booking UI on http://localhost:8080
+make worker       # booking worker; again in new terminals for more
+```
+
+Start each extra worker only once the previous one has started: every
+`make worker` builds the worker module with Maven, and two builds at the
+same instant break each other. Step 4 then stops the workers with
+Ctrl+C in each terminal and restarts one with `make worker`.

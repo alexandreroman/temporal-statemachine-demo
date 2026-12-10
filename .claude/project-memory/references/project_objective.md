@@ -25,4 +25,4 @@ those pains.
 **How to apply:** prefer demo clarity over production completeness; follow
 the UI style note for titles, branding and look; out of scope unless asked:
 ride sharing (`RideWorkflow`), Worker Versioning, authentication,
-persistence, Docker images, Kubernetes.
+persistence, Kubernetes.
