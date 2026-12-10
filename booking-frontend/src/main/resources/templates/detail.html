@@ -87,10 +87,10 @@
                 <button type="button" class="btn" :class="{ 'btn-primary': isAvailable('CANCEL') }"
                         @click="openDialog($refs.cancelDialog, $el)">Cancel</button>
             </div>
-            <!-- Any running workflow accepts a Signal, whatever its status: showing the button in every status lets
-                 the demo send one the workflow ignores. A closed workflow accepts none, so the button goes away. -->
-            <div class="actions actions-signal" role="group" aria-labelledby="signals-label"
-                 x-show="detail?.executionStatus === 'Running'" x-cloak>
+            <!-- Any running workflow accepts a Signal, whatever its status: the demo can send one the workflow
+                 ignores. A closed execution accepts none: the Temporal server refuses it before any workflow code
+                 runs, and the page shows that refusal, as it does for Updates. -->
+            <div class="actions actions-signal" role="group" aria-labelledby="signals-label">
                 <span class="action-kind" id="signals-label">Signals</span>
                 <button type="button" class="btn" @click="openDialog($refs.etaDialog, $el)">Send driver ETA</button>
             </div>
