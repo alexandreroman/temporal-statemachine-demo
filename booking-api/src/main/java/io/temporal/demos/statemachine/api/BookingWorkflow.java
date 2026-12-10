@@ -18,6 +18,11 @@ import io.temporal.workflow.WorkflowMethod;
  * worker to answer. Listing and filtering many bookings goes through visibility instead, using the
  * {@link Bookings#BOOKING_STATUS} search attribute: it is served by the Temporal server alone, but it is eventually
  * consistent.
+ *
+ * <p><b>Handler descriptions.</b> Each handler {@code description} is returned in the workflow definition by the
+ * built-in {@code __temporal_workflow_metadata} Query, which a running worker answers and which the Temporal UI and
+ * {@code temporal workflow metadata} read. An Update has no per-call summary, unlike an activity: the history records
+ * its name and arguments, and the description explains what it is for.
  */
 @WorkflowInterface
 public interface BookingWorkflow {
@@ -26,29 +31,29 @@ public interface BookingWorkflow {
     BookingStatus book(BookingRequest request);
 
     /** Current state of the booking; read-only, never recorded in the history. */
-    @QueryMethod
+    @QueryMethod(description = "Current state of the booking, its timeline and the actions allowed now")
     BookingView view();
 
-    @UpdateMethod
+    @UpdateMethod(description = "Assign a driver to a confirmed booking")
     BookingStatus driverAssigned(String driverId);
 
     @UpdateValidatorMethod(updateName = "driverAssigned")
     void validateDriverAssigned(String driverId);
 
-    @UpdateMethod
+    @UpdateMethod(description = "Mark the customer as picked up by the driver")
     BookingStatus pickUp();
 
     @UpdateValidatorMethod(updateName = "pickUp")
     void validatePickUp();
 
-    @UpdateMethod
+    @UpdateMethod(description = "Mark the ride as completed at the drop-off")
     BookingStatus dropOff();
 
     @UpdateValidatorMethod(updateName = "dropOff")
     void validateDropOff();
 
-    /** Starts the compensations and returns {@code CANCELLED} only once they are all done. */
-    @UpdateMethod
+    /** Asks the workflow to run the compensations and returns {@code CANCELLED} only once they are all done. */
+    @UpdateMethod(description = "Cancel the booking before pick-up and undo the steps already done")
     BookingStatus cancel(String reason);
 
     @UpdateValidatorMethod(updateName = "cancel")

@@ -109,10 +109,14 @@ final class BookingTestFixture {
                 .toList();
     }
 
-    /** The current details the Temporal UI shows on the workflow page, read through the same built-in Query. */
-    static String currentDetailsOf(BookingWorkflow booking) {
+    /** What the Temporal UI reads about a running workflow, through the {@code __temporal_workflow_metadata} Query. */
+    static WorkflowMetadata metadataOf(BookingWorkflow booking) {
         return WorkflowStub.fromTyped(booking)
-                .query(WorkflowClient.QUERY_TYPE_WORKFLOW_METADATA, WorkflowMetadata.class)
-                .getCurrentDetails();
+                .query(WorkflowClient.QUERY_TYPE_WORKFLOW_METADATA, WorkflowMetadata.class);
+    }
+
+    /** The current details the Temporal UI shows on the workflow page. */
+    static String currentDetailsOf(BookingWorkflow booking) {
+        return metadataOf(booking).getCurrentDetails();
     }
 }

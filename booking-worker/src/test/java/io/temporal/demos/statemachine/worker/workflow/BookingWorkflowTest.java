@@ -9,6 +9,7 @@ import static io.temporal.demos.statemachine.api.BookingStatus.PICKED_UP;
 import static io.temporal.demos.statemachine.api.BookingStatus.REQUESTED;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.awaitStatus;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.currentDetailsOf;
+import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.metadataOf;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.mockActivities;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.newEnvironment;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.registerBookingWorkflow;
@@ -17,6 +18,7 @@ import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.start;
 import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.summariesOf;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
@@ -30,6 +32,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
 import io.temporal.api.enums.v1.EventType;
+import io.temporal.api.sdk.v1.WorkflowInteractionDefinition;
 import io.temporal.client.WorkflowClient;
 import io.temporal.client.WorkflowStub;
 import io.temporal.client.WorkflowUpdateException;
@@ -114,6 +117,26 @@ class BookingWorkflowTest {
         assertThat(currentDetailsOf(booking))
                 .startsWith("**Status:** DRIVER_ASSIGNED")
                 .contains("Driver driver-7 is on the way");
+    }
+
+    @Test
+    void definitionDescribesTheQueryAndUpdates() {
+        var booking = start(client, requestWithPickupIn(env, Duration.ofHours(1)));
+        awaitStatus(booking, CONFIRMED);
+
+        var definition = metadataOf(booking).getDefinition();
+
+        assertThat(definition.getUpdateDefinitionsList())
+                .extracting(WorkflowInteractionDefinition::getName, WorkflowInteractionDefinition::getDescription)
+                .containsExactlyInAnyOrder(
+                        tuple("driverAssigned", "Assign a driver to a confirmed booking"),
+                        tuple("pickUp", "Mark the customer as picked up by the driver"),
+                        tuple("dropOff", "Mark the ride as completed at the drop-off"),
+                        tuple("cancel", "Cancel the booking before pick-up and undo the steps already done"));
+        // The SDK's built-in Queries, such as __stack_trace, are listed too.
+        assertThat(definition.getQueryDefinitionsList())
+                .extracting(WorkflowInteractionDefinition::getName, WorkflowInteractionDefinition::getDescription)
+                .contains(tuple("view", "Current state of the booking, its timeline and the actions allowed now"));
     }
 
     @Test
