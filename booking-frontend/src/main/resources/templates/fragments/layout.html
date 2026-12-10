@@ -6,6 +6,8 @@
     <title th:text="|${title} · Durable State Machines|">Durable State Machines</title>
     <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
     <link rel="stylesheet" th:href="@{/css/app.css}">
+    <!-- Helpers the components call, deferred like Alpine and listed first, so they are defined before it starts. -->
+    <script defer th:src="@{/js/animation.js}"></script>
     <!-- WebJar served from the classpath; webjars-locator-lite resolves this version-less URL. Deferred: it starts
          once the page is parsed, after the inline scripts that define the components. -->
     <script defer th:src="@{/webjars/alpinejs/dist/cdn.min.js}"></script>

@@ -15,8 +15,9 @@
             </nav>
             <div class="hero-title">
                 <h1>Booking <span class="mono" th:text="${bookingId}"></span></h1>
-                <span class="badge badge-large" x-show="status" x-cloak
-                      :class="'badge-' + status" x-text="status"></span>
+                <span class="badge badge-large" x-show="status" x-cloak x-ref="statusBadge"
+                      :class="'badge-' + status" x-text="status"
+                      @animationend="$el.classList.remove('badge-pop')"></span>
                 <span class="hero-hint" x-show="status && !view" x-cloak>last status recorded by the server</span>
                 <a class="btn btn-on-dark hero-end" target="_blank" rel="noopener" x-show="detail" x-cloak
                    :href="detail?.temporalUiUrl">Open in Temporal UI</a>
@@ -28,27 +29,34 @@
                  workflow ends it whenever its status changes. Once the deadline passes, the text says only what is
                  certain: an Update held while no worker ran may still assign a driver in the same workflow task as
                  the fired timer, so the page never announces a cancellation. No aria-live: a screen reader would
-                 announce every tick. -->
-            <div class="countdown" x-show="showCountdown" x-cloak>
-                <p class="countdown-text" x-show="remainingMillis > 0">
-                    Assign driver within
-                    <strong class="countdown-time" x-text="formatDuration(remainingSeconds)"></strong>
-                    <span class="countdown-hint">durable timer on the Temporal server</span>
-                </p>
-                <p class="countdown-text" x-show="remainingMillis <= 0">
-                    Deadline passed: the timer fired on the Temporal server.
-                    <span x-show="!detail?.workerUnavailable">
-                        The workflow decides what happens next.
-                    </span>
-                    <span x-show="detail?.workerUnavailable">
-                        Waiting for a worker: the workflow decides once one runs.
-                    </span>
-                </p>
-                <div class="countdown-track" role="progressbar" aria-label="Driver assignment deadline"
-                     aria-valuemin="0" :aria-valuemax="totalSeconds"
-                     :aria-valuenow="Math.min(remainingSeconds, totalSeconds)"
-                     :aria-valuetext="remainingSpoken(remainingSeconds)">
-                    <div class="countdown-fill" :style="{ width: (countdownFraction * 100) + '%' }"></div>
+                 announce every tick.
+                 The bar fades and slides in, and on its way out its row collapses, so the page below glides up
+                 instead of jumping. The single child is the row that collapses: see .countdown in app.css. The
+                 transition classes only move the bar once countdown-animated is set (see countdownAnimated). -->
+            <div class="countdown" x-show="showCountdown" x-cloak :class="{ 'countdown-animated': countdownAnimated }"
+                 x-transition:enter="countdown-motion" x-transition:enter-start="countdown-hidden"
+                 x-transition:leave="countdown-motion" x-transition:leave-end="countdown-hidden">
+                <div class="countdown-body">
+                    <p class="countdown-text" x-show="remainingMillis > 0">
+                        Assign driver within
+                        <strong class="countdown-time" x-text="formatDuration(remainingSeconds)"></strong>
+                        <span class="countdown-hint">durable timer on the Temporal server</span>
+                    </p>
+                    <p class="countdown-text" x-show="remainingMillis <= 0">
+                        Deadline passed: the timer fired on the Temporal server.
+                        <span x-show="!detail?.workerUnavailable">
+                            The workflow decides what happens next.
+                        </span>
+                        <span x-show="detail?.workerUnavailable">
+                            Waiting for a worker: the workflow decides once one runs.
+                        </span>
+                    </p>
+                    <div class="countdown-track" role="progressbar" aria-label="Driver assignment deadline"
+                         aria-valuemin="0" :aria-valuemax="totalSeconds"
+                         :aria-valuenow="Math.min(remainingSeconds, totalSeconds)"
+                         :aria-valuetext="remainingSpoken(remainingSeconds)">
+                        <div class="countdown-fill" :style="{ width: (countdownFraction * 100) + '%' }"></div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -210,8 +218,11 @@
         <section class="card" x-show="view" x-cloak>
             <h2>Timeline</h2>
             <ol class="timeline">
+                <!-- The key keeps each entry's <li> across the 1 s polls, so only an entry the workflow has just
+                     added is a new element, and only new elements get the entry animation. -->
                 <template x-for="entry in timelineEntries()" :key="entry.key">
-                    <li class="timeline-item">
+                    <li class="timeline-item"
+                        x-init="if (isNewTimelineEntry(entry.key)) $el.classList.add('timeline-item-new')">
                         <template x-if="entry.kind === 'transition'">
                             <div>
                                 <!-- The badge class only sets --status-color, which the dot uses as its fill. -->
@@ -309,7 +320,7 @@
 
     <div class="toasts" role="status" aria-live="polite">
         <template x-for="toast in toasts" :key="toast.id">
-            <div class="toast" :class="'toast-' + toast.kind">
+            <div class="toast" :class="['toast-' + toast.kind, toast.leaving ? 'toast-leaving' : '']">
                 <span class="spinner" x-show="toast.kind === 'info'" aria-hidden="true"></span>
                 <span x-text="toast.text"></span>
             </div>
@@ -392,6 +403,10 @@
     function bookingDetail() {
         // Last markup written into the diagram; outside the returned object so Alpine does not make it reactive.
         let renderedDiagram = '';
+        // Keys of every timeline entry drawn so far; outside the returned object for the same reason. A failed Query
+        // empties the timeline, and the entries come back as new elements once it answers again: only the keys never
+        // drawn before are news.
+        const renderedTimelineKeys = new Set();
 
         return {
             bookingId: '',
@@ -409,9 +424,21 @@
             pageOpenedAt: Date.now(),
             deadlineAt: null,
             timerStartedAt: null,
+            // Set once the first timeline has rendered: entries already there are history, not news, so only
+            // entries arriving while the page is watched get the entry animation.
+            timelineLive: false,
+            // Set from the second answer on: the bar shown with the first answer is no change and appears still,
+            // while one appearing or going later, as the page is watched, moves.
+            countdownAnimated: false,
 
             init() {
                 this.bookingId = this.$el.dataset.bookingId;
+                // The first status read is no change: only a change seen while the page is open pops the badge.
+                this.$watch('status', (status, previous) => {
+                    if (status && previous && status !== previous) {
+                        replayAnimation(this.$refs.statusBadge, 'badge-pop');
+                    }
+                });
                 this.refresh();
                 // A local clock, apart from the 1 s poll, so the countdown moves smoothly.
                 setInterval(() => {
@@ -438,9 +465,19 @@
                     if (!response.ok) {
                         throw new Error(body.detail ?? response.statusText);
                     }
+                    // Set before the new answer is applied, so the bar's transition sees it in the same update.
+                    if (this.detail) {
+                        this.countdownAnimated = true;
+                    }
                     this.detail = body;
                     this.rememberDeadline(body);
                     this.error = null;
+                    if (body.view && !this.timelineLive) {
+                        // $nextTick runs once Alpine has drawn this first timeline.
+                        this.$nextTick(() => {
+                            this.timelineLive = true;
+                        });
+                    }
                 } catch (e) {
                     this.error = 'Cannot load the booking: ' + e.message;
                 } finally {
@@ -669,6 +706,13 @@
             // transitions the workflow had recorded when it handled it. Sorting by time would not do: everything
             // handled in one workflow task gets the same workflow time, so a tie could not say which came first.
             // Signals placed at the same position keep the order they were received in.
+            // Called once per new <li>: true when the timeline is live and the entry's key was never drawn before.
+            isNewTimelineEntry(key) {
+                const isNew = this.timelineLive && !renderedTimelineKeys.has(key);
+                renderedTimelineKeys.add(key);
+                return isNew;
+            },
+
             timelineEntries() {
                 const transitions = this.view?.timeline ?? [];
                 const signals = (this.view?.signals ?? []).map((signal, index) => ({
@@ -689,7 +733,7 @@
             },
 
             toast(kind, text) {
-                const toast = {id: ++this.lastToastId, kind, text};
+                const toast = {id: ++this.lastToastId, kind, text, leaving: false};
                 this.toasts.push(toast);
                 if (kind !== 'info') {
                     setTimeout(() => this.dismiss(toast), 6000);
@@ -697,8 +741,19 @@
                 return toast;
             },
 
+            // x-for drops a removed element at once, with no leave transition: the toast is first marked as leaving,
+            // which fades it out, and removed once the fade (0.2 s in app.css) is over. The flag is set through
+            // this.toasts, whose items are Alpine's reactive proxies of the toast objects: setting it on the plain
+            // object passed in would change the same data but not re-render.
             dismiss(toast) {
-                this.toasts = this.toasts.filter(other => other.id !== toast.id);
+                const shown = this.toasts.find(other => other.id === toast.id);
+                if (!shown) {
+                    return;
+                }
+                shown.leaving = true;
+                setTimeout(() => {
+                    this.toasts = this.toasts.filter(other => other.id !== toast.id);
+                }, 200);
             },
 
             formatTime(iso) {
