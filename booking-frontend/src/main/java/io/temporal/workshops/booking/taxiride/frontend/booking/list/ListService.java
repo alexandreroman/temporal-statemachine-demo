@@ -12,6 +12,7 @@ import io.temporal.workshops.booking.taxiride.api.BookingStatus;
 import io.temporal.workshops.booking.taxiride.api.Bookings;
 import io.temporal.workshops.booking.taxiride.frontend.FrontendProperties;
 import io.temporal.workshops.booking.taxiride.frontend.booking.ExecutionStatuses;
+import io.temporal.workshops.booking.taxiride.frontend.booking.RecordedFields;
 import org.springframework.stereotype.Service;
 
 /**
@@ -68,14 +69,11 @@ class ListService {
     }
 
     private static BookingSummary toSummary(WorkflowExecutionMetadata execution) {
-        var customerName = (String) execution.getMemo(Bookings.MEMO_CUSTOMER_NAME, String.class);
-        var pickupTime = (String) execution.getMemo(Bookings.MEMO_PICKUP_TIME, String.class);
-        var bookingStatus = execution.getTypedSearchAttributes().get(Bookings.BOOKING_STATUS);
         return new BookingSummary(
                 bookingIdOf(execution.getExecution().getWorkflowId()),
-                customerName,
-                pickupTime == null ? null : Instant.parse(pickupTime),
-                bookingStatus == null ? null : BookingStatus.valueOf(bookingStatus),
+                RecordedFields.customerName(execution),
+                RecordedFields.pickupTime(execution),
+                RecordedFields.bookingStatus(execution),
                 ExecutionStatuses.of(execution.getStatus()),
                 execution.getStartTime());
     }

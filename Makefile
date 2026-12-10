@@ -43,8 +43,11 @@ infra-down: ## Stop and remove the Temporal dev server (wipes every booking)
 
 ##@ Demo
 
+# Start extra workers one after the other: each `make worker` runs Maven on
+# the same booking-worker/target directory, and two runs compiling at the
+# same instant break each other's build.
 .PHONY: worker
-worker: install-api ## Run the booking worker (Ctrl+C to stop it mid-demo)
+worker: install-api ## Run a booking worker (Ctrl+C stops it; run again in another terminal for one more)
 	$(MVNW) -q -pl booking-worker spring-boot:run $(RUN_ARGS)
 
 .PHONY: frontend

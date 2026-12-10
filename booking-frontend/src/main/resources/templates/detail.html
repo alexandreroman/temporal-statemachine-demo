@@ -15,8 +15,9 @@
             </nav>
             <div class="hero-title">
                 <h1>Booking <span class="mono" th:text="${bookingId}"></span></h1>
-                <span class="badge badge-large" x-show="view" x-cloak
-                      :class="'badge-' + view?.status" x-text="view?.status"></span>
+                <span class="badge badge-large" x-show="status" x-cloak
+                      :class="'badge-' + status" x-text="status"></span>
+                <span class="hero-hint" x-show="status && !view" x-cloak>last status recorded by the server</span>
                 <a class="btn btn-on-dark hero-end" target="_blank" rel="noopener" x-show="detail" x-cloak
                    :href="detail?.temporalUiUrl">Open in Temporal UI</a>
             </div>
@@ -30,8 +31,17 @@
             <span x-text="error"></span> — the page keeps retrying.
         </p>
         <!-- The Query needs a worker; describe() does not. With the worker stopped, this banner shows up while the
-             execution status and the pending activities below keep updating. -->
-        <p class="banner banner-warning" x-show="detail?.viewError" x-text="detail?.viewError" x-cloak></p>
+             execution status and the pending activities below keep updating, and the status, customer and pickup
+             time fall back to what describe() returns: the search attribute and the memo kept by the server. The
+             note only applies to a missing worker; any other Query failure shows its message alone. A booking
+             started while no worker runs has no recorded status yet, so the note does not promise one. -->
+        <p class="banner banner-warning" x-show="detail?.viewError" x-cloak>
+            <span x-text="detail?.viewError"></span>
+            <span class="banner-note" x-show="detail?.workerUnavailable">
+                The booking is safe on the Temporal server; what is shown here comes from what the server recorded.
+                The live view (addresses, driver, timeline, state machine) comes back once a worker runs.
+            </span>
+        </p>
 
         <!-- All four buttons stay enabled on purpose: the workflow decides, not the page. The ones listed in the
              view's availableActions are highlighted; any other one is rejected by the workflow's Update validator. -->
@@ -59,19 +69,19 @@
             <dl class="facts">
                 <div>
                     <dt>Customer</dt>
-                    <dd x-text="view?.request.customerName ?? '—'"></dd>
+                    <dd x-text="view?.request?.customerName ?? detail?.customerName ?? '—'"></dd>
                 </div>
                 <div>
                     <dt>Pickup address</dt>
-                    <dd x-text="view?.request.pickupAddress ?? '—'"></dd>
+                    <dd x-text="view?.request?.pickupAddress ?? '—'"></dd>
                 </div>
                 <div>
                     <dt>Drop-off address</dt>
-                    <dd x-text="view?.request.dropoffAddress ?? '—'"></dd>
+                    <dd x-text="view?.request?.dropoffAddress ?? '—'"></dd>
                 </div>
                 <div>
                     <dt>Pickup time</dt>
-                    <dd class="time" x-text="formatTime(view?.request.pickupTime)"></dd>
+                    <dd class="time" x-text="formatTime(view?.request?.pickupTime ?? detail?.pickupTime)"></dd>
                 </div>
                 <div>
                     <dt>Driver deadline</dt>
@@ -305,6 +315,12 @@
                 return this.detail?.view;
             },
 
+            // The live status comes from the Query. Without a worker, the page shows the last status the workflow
+            // recorded on the server instead (a search attribute, read by describe()), so the booking never looks gone.
+            get status() {
+                return this.view?.status ?? this.detail?.recordedStatus;
+            },
+
             // Polls every second with a chained setTimeout rather than setInterval: the next poll starts only once
             // this one has answered, so slow answers (a Query waiting for a worker) never pile up.
             async refresh() {
@@ -398,9 +414,14 @@
                 return this.view?.availableActions?.includes(action) ?? false;
             },
 
-            // Sends the action as an Update and waits for the workflow's answer.
+            // Sends the action as an Update and waits for the workflow's answer. With no worker running, the Temporal
+            // server holds the Update; once a worker is back, the workflow validates it, then applies it or rejects
+            // it, so the toast says the Update is waiting rather than lost.
             async send(action, label, input = {}) {
-                const pending = this.toast('info', label + ': waiting for the workflow…');
+                const waiting = this.detail?.workerUnavailable
+                    ? 'held by the Temporal server until a worker is back…'
+                    : 'waiting for the workflow…';
+                const pending = this.toast('info', label + ': ' + waiting);
                 try {
                     const response = await fetch(
                         '/api/bookings/' + encodeURIComponent(this.bookingId) + '/' + action,
