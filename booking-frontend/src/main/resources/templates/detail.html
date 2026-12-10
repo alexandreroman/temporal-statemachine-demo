@@ -61,9 +61,9 @@
             </div>
             <!-- Any running workflow accepts a Signal, whatever its status: showing the button in every status lets
                  the demo send one the workflow ignores. A closed workflow accepts none, so the button goes away. -->
-            <div class="actions actions-signal" role="group" aria-labelledby="signal-label"
+            <div class="actions actions-signal" role="group" aria-labelledby="signals-label"
                  x-show="detail?.executionStatus === 'Running'" x-cloak>
-                <span class="action-kind" id="signal-label">Signal</span>
+                <span class="action-kind" id="signals-label">Signals</span>
                 <button type="button" class="btn" @click="openDialog($refs.etaDialog, $el)">Send driver ETA</button>
             </div>
             <p class="note">
