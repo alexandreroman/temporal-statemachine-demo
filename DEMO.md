@@ -106,7 +106,12 @@ up: rejected.
 ### 7. Find stuck bookings
 
 Click *Create 10 random bookings*, wait two minutes, open the *Stuck*
-filter and read the visibility query it runs.
+filter and read the visibility query it runs. Every batch holds 6 happy
+path, 2 flaky payment, 1 supplier rejects and 1 no driver bookings: the
+last two are already `CANCELLED`, the eight others stay `CONFIRMED` and
+show up as stuck. Open *Stuck* before the fourth minute: the confirmed
+bookings miss their driver deadline 4 to 14 minutes after creation and
+get cancelled.
 
 **Shows:** a visibility query on the `BookingStatus` search attribute
 finds broken bookings without a database query.

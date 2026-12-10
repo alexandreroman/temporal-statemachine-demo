@@ -14,13 +14,13 @@
                 </ol>
             </nav>
             <h1>New booking</h1>
-            <p class="lede">Pick a scenario, adjust the ride if needed, then book it.</p>
+            <p class="lede">Pick a scenario, adjust the random ride if needed, then book it.</p>
         </div>
     </div>
 
     <div class="container page-body">
-        <!-- A plain HTML form posted to the server; Alpine.js fills the fields when a preset is clicked and refreshes
-             the pickup time just before the form is sent. -->
+        <!-- A plain HTML form posted to the server; Alpine.js draws a random ride, fills the fields when a preset is
+             clicked and refreshes the pickup time just before the form is sent. -->
         <form class="stack" method="post" th:action="@{/bookings}"
               x-data="bookingForm()" th:data-server-utc-offset-minutes="${serverUtcOffsetMinutes}"
               @submit.prevent="submit()">
@@ -39,7 +39,11 @@
             </section>
 
             <section class="card" aria-labelledby="ride-title">
-                <h2 id="ride-title">Ride</h2>
+                <div class="card-head">
+                    <h2 id="ride-title">Ride</h2>
+                    <button type="button" class="btn btn-icon" aria-label="Pick another random ride"
+                            title="Pick another random ride" @click="drawRide()">🎲</button>
+                </div>
                 <div class="form-grid">
                     <div class="field field-full">
                         <label for="customerName">Customer</label>
@@ -102,7 +106,12 @@
     </div>
 </main>
 
-<script>
+<!-- Thymeleaf writes the server's lists as JavaScript arrays; the literals after each comment are what the file shows
+     when opened without the server. -->
+<script th:inline="javascript">
+    const customers = /*[[${customers}]]*/ ['Alice Martin', 'Bob Durand'];
+    const addresses = /*[[${addresses}]]*/ ['Central Station', 'Airport Terminal 2'];
+
     function bookingForm() {
         const presets = [
             {
@@ -131,9 +140,9 @@
             presets,
             selected: presets[0],
             offsetMinutes: 0,
-            customerName: 'Alice Martin',
-            pickupAddress: 'Central Station',
-            dropoffAddress: 'Airport Terminal 2',
+            customerName: '',
+            pickupAddress: '',
+            dropoffAddress: '',
             pickupTime: '',
             pickupTimeEditedByHand: false,
             assignmentLeadTimeSeconds: 60,
@@ -143,7 +152,22 @@
 
             init() {
                 this.offsetMinutes = Number(this.$el.dataset.serverUtcOffsetMinutes);
+                this.drawRide();
                 this.apply(presets[0]);
+            },
+
+            // Presets are about the scenario only: they never touch the ride, which changes on the dice button.
+            drawRide() {
+                this.customerName = customers[randomIndex(customers.length)];
+                const pickupIndex = randomIndex(addresses.length);
+                // A ride that ends where it starts would look like a bug on screen: draw among the other addresses
+                // only, by skipping over the pickup's index.
+                let dropoffIndex = randomIndex(addresses.length - 1);
+                if (dropoffIndex >= pickupIndex) {
+                    dropoffIndex++;
+                }
+                this.pickupAddress = addresses[pickupIndex];
+                this.dropoffAddress = addresses[dropoffIndex];
             },
 
             apply(preset) {
@@ -175,6 +199,10 @@
                 return time.toISOString().slice(0, 19);
             },
         };
+    }
+
+    function randomIndex(size) {
+        return Math.floor(Math.random() * size);
     }
 </script>
 </body>

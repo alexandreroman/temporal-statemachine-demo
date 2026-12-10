@@ -25,6 +25,9 @@ class CreationPageController {
         // offset to fill in "now + N minutes" correctly.
         var offset = ZoneId.systemDefault().getRules().getOffset(Instant.now());
         model.addAttribute("serverUtcOffsetMinutes", offset.getTotalSeconds() / 60);
+        // The form draws its ride in the browser, so the dice button can redraw one without reloading the page.
+        model.addAttribute("customers", RandomRides.CUSTOMERS);
+        model.addAttribute("addresses", RandomRides.ADDRESSES);
         return "new";
     }
 

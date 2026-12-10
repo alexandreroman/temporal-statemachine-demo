@@ -4,9 +4,11 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.random.RandomGenerator;
 
 import io.temporal.client.WorkflowClient;
 import io.temporal.client.WorkflowOptions;
@@ -25,14 +27,6 @@ import org.springframework.stereotype.Service;
 @Service
 class CreationService {
     private static final Logger LOGGER = LoggerFactory.getLogger(CreationService.class);
-
-    private static final List<String> CUSTOMERS = List.of(
-            "Alice Martin", "Bob Durand", "Chloe Bernard", "David Petit", "Emma Robert",
-            "Felix Richard", "Grace Moreau", "Hugo Laurent", "Ines Simon", "Jules Michel");
-
-    private static final List<String> ADDRESSES = List.of(
-            "Central Station", "Airport Terminal 2", "City Hall", "Convention Center", "Old Harbour",
-            "University Campus", "Grand Hotel", "Riverside Park", "Business District", "Opera House");
 
     private final WorkflowClient client;
 
@@ -58,26 +52,67 @@ class CreationService {
         return request.bookingId();
     }
 
-    /** Starts {@code count} happy-path bookings with random customers and addresses. */
+    /**
+     * Starts {@code count} bookings with random rides, dealing their scenarios from a shuffled deck: a batch of 10
+     * always shows the same mix of outcomes on stage, most bookings confirmed and a few cancelled on their own.
+     */
     CreatedBookings createRandom(int count) {
         var random = ThreadLocalRandom.current();
         var bookingIds = new ArrayList<String>();
-        for (var i = 0; i < count; i++) {
-            var pickup = ADDRESSES.get(random.nextInt(ADDRESSES.size()));
-            var dropoff = ADDRESSES.get(random.nextInt(ADDRESSES.size()));
-            var pickupIn = Duration.ofSeconds(random.nextLong(5 * 60, 15 * 60 + 1));
-            var request = new BookingRequest(
-                    newBookingId(),
-                    CUSTOMERS.get(random.nextInt(CUSTOMERS.size())),
-                    pickup,
-                    dropoff,
-                    Instant.now().plus(pickupIn),
-                    Duration.ofMinutes(1),
-                    DemoOptions.defaults());
+        for (var scenario : deck(count, random)) {
+            var request = randomRequest(scenario, random, Instant.now());
             start(request);
             bookingIds.add(request.bookingId());
         }
         return new CreatedBookings(bookingIds);
+    }
+
+    /** Deals {@code count} scenarios from as many shuffled 10-card decks as needed: a multiple of 10 keeps the mix. */
+    static List<Scenario> deck(int count, RandomGenerator random) {
+        var cards = new ArrayList<Scenario>();
+        while (cards.size() < count) {
+            for (var scenario : Scenario.values()) {
+                for (var i = 0; i < scenario.perDeck; i++) {
+                    cards.add(scenario);
+                }
+            }
+        }
+        Collections.shuffle(cards, random);
+        return List.copyOf(cards.subList(0, count));
+    }
+
+    /**
+     * Builds a booking for the given scenario, with a random ride and activity latency. The randomness stays here, on
+     * the client: the drawn values travel in the request, which Temporal records in the workflow history, so the
+     * workflow itself stays deterministic.
+     */
+    static BookingRequest randomRequest(Scenario scenario, RandomGenerator random, Instant now) {
+        var ride = RandomRides.pick(random);
+
+        Instant pickupTime;
+        Duration assignmentLeadTime;
+        if (scenario == Scenario.NO_DRIVER) {
+            // Same timing as the form's "No driver" preset: the driver deadline passes about 10 s after the start.
+            pickupTime = now.plusSeconds(40);
+            assignmentLeadTime = Duration.ofSeconds(30);
+        } else {
+            // Minutes before the deadline: enough to open the booking and play with it during the demo.
+            pickupTime = now.plusSeconds(random.nextLong(5 * 60, 15 * 60 + 1));
+            assignmentLeadTime = Duration.ofMinutes(1);
+        }
+
+        var demo = new DemoOptions(
+                scenario == Scenario.SUPPLIER_REJECTS,
+                scenario == Scenario.FLAKY_PAYMENT ? random.nextInt(1, 4) : 0,
+                Duration.ofMillis(random.nextLong(300, 1001)));
+        return new BookingRequest(
+                newBookingId(),
+                ride.customerName(),
+                ride.pickupAddress(),
+                ride.dropoffAddress(),
+                pickupTime,
+                assignmentLeadTime,
+                demo);
     }
 
     private void start(BookingRequest request) {
@@ -103,5 +138,19 @@ class CreationService {
     private static String newBookingId() {
         // Six hex digits: short enough to read aloud during the demo.
         return "%06x".formatted(ThreadLocalRandom.current().nextInt(0x1000000));
+    }
+
+    /** Scenarios of the random bookings, with how many cards of each a 10-card deck holds. */
+    enum Scenario {
+        HAPPY_PATH(6),
+        FLAKY_PAYMENT(2),
+        SUPPLIER_REJECTS(1),
+        NO_DRIVER(1);
+
+        private final int perDeck;
+
+        Scenario(int perDeck) {
+            this.perDeck = perDeck;
+        }
     }
 }
