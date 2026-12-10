@@ -12,12 +12,16 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  * @param request          the original request
  * @param status           current status
  * @param driverId         assigned driver, {@code null} until one is assigned
- * @param timeline         every transition, oldest first
+ * @param timeline         every transition, oldest first: pure state-machine steps, which the state diagram reads to
+ *                         mark the path taken; Signals are listed apart, in {@code signals}
  * @param compensations    names of the compensations that ran, in execution order
  * @param failureReason    why the booking was cancelled, {@code null} otherwise
  * @param availableActions actions accepted in the current status
  * @param stateMachine     every transition the workflow allows: its own table, sent with each booking so the UI can
  *                         draw the state machine without knowing any rule
+ * @param driverEta        latest driver ETA, {@code null} when none was reported or once the status is no longer
+ *                         {@code DRIVER_ASSIGNED}
+ * @param signals          every Signal received, applied or ignored, oldest first
  */
 @JsonInclude(JsonInclude.Include.NON_DEFAULT)
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -29,7 +33,9 @@ public record BookingView(
         List<String> compensations,
         String failureReason,
         List<BookingAction> availableActions,
-        List<AllowedTransition> stateMachine) {
+        List<AllowedTransition> stateMachine,
+        DriverEta driverEta,
+        List<ReceivedSignal> signals) {
     // NON_DEFAULT leaves empty lists out of the payload, so Jackson rebuilds them as null: turn them back into
     // empty lists so a view is equal to itself after a trip through Temporal.
     public BookingView {
@@ -37,5 +43,6 @@ public record BookingView(
         compensations = compensations == null ? List.of() : compensations;
         availableActions = availableActions == null ? List.of() : availableActions;
         stateMachine = stateMachine == null ? List.of() : stateMachine;
+        signals = signals == null ? List.of() : signals;
     }
 }

@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  */
 @RestControllerAdvice(annotations = RestController.class)
 class TemporalErrorHandler {
-    /** Unknown workflow ID, or an Update sent to a workflow that has already closed. */
+    /** Unknown workflow ID, or an Update or a Signal sent to a workflow that has already closed. */
     @ExceptionHandler(WorkflowNotFoundException.class)
     ProblemDetail workflowNotFound(WorkflowNotFoundException exception) {
         var workflowId = exception.getExecution().getWorkflowId();

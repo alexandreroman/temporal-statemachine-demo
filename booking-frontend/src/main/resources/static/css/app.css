@@ -136,6 +136,7 @@ label,
 /* Short tokens that read wrong when split: they move to the next line as a whole. */
 .btn,
 .badge,
+.signal-chip,
 .breadcrumb li,
 .time,
 .mono {
@@ -622,7 +623,25 @@ stroke-linejoin='round'/%3E%3C/svg%3E");
 .actions {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 0.75rem;
+}
+
+/* "Updates" or "Signal" before each group of buttons. A fixed width lines the first buttons of both groups up; on
+   phones each button takes a full line, so the label ends up alone on the first one. */
+.action-kind {
+    flex: none;
+    width: 4.5rem;
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+/* The Signal sits on its own row under the Updates: a different kind of message, not a fifth action. */
+.actions-signal {
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px dashed var(--line-mid);
 }
 
 /* ---- Dialogs (native <dialog>, opened with showModal()) ---- */
@@ -732,6 +751,80 @@ stroke-linejoin='round'/%3E%3C/svg%3E");
 
 .timeline-reason {
     margin-top: 0.2rem;
+}
+
+/* A Signal is no state, so it gets no status dot: a diamond in the brand yellow instead, outlined in navy so it
+   stands out against white (yellow alone is under 3:1). */
+.signal-marker {
+    display: inline-block;
+    width: 0.75rem;
+    height: 0.75rem;
+    border: 2px solid var(--navy);
+    background: var(--yellow);
+    transform: rotate(45deg);
+}
+
+/* Centred on the rail and on the first line, like the status dots (both centres sit at 0.5rem, 0.8rem). */
+.timeline-signal-marker {
+    position: absolute;
+    top: 0.425rem;
+    left: 0.125rem;
+    box-shadow: 0 0 0 3px var(--surface);
+}
+
+.signal-chip {
+    padding: 0.15rem 0.5rem;
+    border: 1px solid var(--yellow);
+    border-radius: var(--radius-sm);
+    /* --yellow at 20%. */
+    background: rgb(255 183 0 / 20%);
+    color: var(--navy-deep);
+    font-size: 0.78rem;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.signal-argument {
+    padding: 0.05rem 0.4rem;
+    border: 1px solid var(--line-mid);
+    border-radius: var(--radius-sm);
+    font-size: 0.85rem;
+}
+
+/* An ignored Signal stays listed, as it stays in the history, but reads as void: a hollow grey diamond, muted text
+   and its value struck through. */
+.signal-ignored .signal-marker {
+    border-color: var(--status-fallback);
+    background: var(--surface);
+}
+
+.signal-ignored .signal-chip {
+    border-color: var(--line-mid);
+    background: var(--bg);
+    color: var(--muted);
+}
+
+.signal-ignored .signal-argument {
+    color: var(--muted);
+    text-decoration: line-through;
+}
+
+.signal-ignored .timeline-reason {
+    color: var(--muted);
+}
+
+.timeline-note {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+/* A smaller diamond, with room for its rotated corners. */
+.timeline-note .signal-marker {
+    flex: none;
+    width: 0.6rem;
+    height: 0.6rem;
+    margin-inline: 0.15rem;
 }
 
 /* ---- Status badges ---- */

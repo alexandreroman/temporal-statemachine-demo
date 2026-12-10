@@ -37,18 +37,28 @@ class BookingContractTest {
         var request = newRequest(new DemoOptions(true, 3, Duration.ofSeconds(2)));
         var view = new BookingView(
                 request,
-                BookingStatus.CONFIRMED,
-                null,
+                BookingStatus.DRIVER_ASSIGNED,
+                "driver-42",
                 List.of(new Transition(null, BookingStatus.REQUESTED, PICKUP_TIME, "Booking requested")),
                 List.of(),
                 null,
-                List.of(BookingAction.ASSIGN_DRIVER, BookingAction.CANCEL),
+                List.of(BookingAction.PICK_UP, BookingAction.CANCEL),
                 List.of(
                         new AllowedTransition(BookingStatus.REQUESTED, BookingStatus.CONFIRMED, null),
                         new AllowedTransition(
-                                BookingStatus.CONFIRMED, BookingStatus.CANCELLING, BookingAction.CANCEL)));
+                                BookingStatus.CONFIRMED, BookingStatus.CANCELLING, BookingAction.CANCEL)),
+                // NON_DEFAULT leaves 0 minutes out of the payload: the ETA must still read back as "arriving",
+                // not as "no ETA".
+                new DriverEta(0, PICKUP_TIME),
+                List.of(
+                        new ReceivedSignal(
+                                "driverEta", PICKUP_TIME, "-1", false, "Ignored: minutes must be 0 or more", 0),
+                        new ReceivedSignal("driverEta", PICKUP_TIME, "0", true, "Driver 0 min away", 3)));
 
-        assertEquals(view, roundTrip(converter, view, BookingView.class));
+        var readBack = roundTrip(converter, view, BookingView.class);
+
+        assertEquals(view, readBack);
+        assertEquals(0, readBack.driverEta().minutes());
     }
 
     @Test
@@ -62,6 +72,8 @@ class BookingContractTest {
                 List.of(),
                 null,
                 List.of(),
+                List.of(),
+                null,
                 List.of());
 
         var payload = converter.toPayload(view).orElseThrow();
@@ -69,7 +81,7 @@ class BookingContractTest {
 
         var omittedKeys = List.of(
                 "driverId", "failureReason", "compensations", "availableActions", "stateMachine",
-                "supplierRejects", "paymentTransientFailures", "from");
+                "driverEta", "signals", "supplierRejects", "paymentTransientFailures", "from");
         for (var key : omittedKeys) {
             assertFalse(json.contains("\"" + key + "\""), key + " should be left out of " + json);
         }
@@ -77,6 +89,7 @@ class BookingContractTest {
         var readBack = converter.fromPayload(payload, BookingView.class, BookingView.class);
         assertEquals(view, readBack);
         assertEquals(List.of(), readBack.stateMachine());
+        assertEquals(List.of(), readBack.signals());
     }
 
     @Test

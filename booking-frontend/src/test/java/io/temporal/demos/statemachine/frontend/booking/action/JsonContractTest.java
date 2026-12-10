@@ -25,4 +25,17 @@ class JsonContractTest {
 
         assertThat(request).isEqualTo(new ActionRequest("driver-42", null));
     }
+
+    @Test
+    void driverEtaRequestIgnoresUnknownFields() {
+        var request = MAPPER.readValue("{\"minutes\":5,\"source\":\"driver-app\"}", DriverEtaRequest.class);
+
+        assertThat(request).isEqualTo(new DriverEtaRequest(5));
+    }
+
+    // NON_DEFAULT leaves out 0 when writing: a missing field must read back as 0, the driver arriving.
+    @Test
+    void driverEtaRequestWithoutMinutesMeansZero() {
+        assertThat(MAPPER.readValue("{}", DriverEtaRequest.class)).isEqualTo(new DriverEtaRequest(0));
+    }
 }

@@ -72,7 +72,7 @@ class StateDiagramTest {
                 new AllowedTransition(REQUESTED, CONFIRMED, null),
                 new AllowedTransition(CONFIRMED, DRIVER_ASSIGNED, ASSIGN_DRIVER),
                 new AllowedTransition(REQUESTED, DRIVER_ASSIGNED, CANCEL));
-        var view = new BookingView(null, REQUESTED, null, List.of(), List.of(), null, List.of(), skip);
+        var view = withStateMachine(REQUESTED, skip);
 
         var diagram = StateDiagram.of(view);
 
@@ -150,7 +150,7 @@ class StateDiagramTest {
         var selfLoop = List.of(
                 new AllowedTransition(REQUESTED, CONFIRMED, null),
                 new AllowedTransition(CONFIRMED, CONFIRMED, ASSIGN_DRIVER));
-        var view = new BookingView(null, REQUESTED, null, List.of(), List.of(), null, List.of(), selfLoop);
+        var view = withStateMachine(REQUESTED, selfLoop);
 
         var diagram = StateDiagram.of(view);
 
@@ -163,11 +163,8 @@ class StateDiagramTest {
     @Test
     void nothingToDrawWithoutAStateMachine() {
         assertThat(StateDiagram.of(null)).isNull();
-        assertThat(StateDiagram.of(new BookingView(null, CONFIRMED, null, List.of(), List.of(), null, List.of(), null)))
-                .isNull();
-        assertThat(StateDiagram.of(
-                new BookingView(null, CONFIRMED, null, List.of(), List.of(), null, List.of(), List.of())))
-                .isNull();
+        assertThat(StateDiagram.of(withStateMachine(CONFIRMED, null))).isNull();
+        assertThat(StateDiagram.of(withStateMachine(CONFIRMED, List.of()))).isNull();
     }
 
     // Only termination is promised for a cycle: it has no longest path, so its columns may be oddly spread out.
@@ -176,7 +173,7 @@ class StateDiagramTest {
         var cycle = List.of(
                 new AllowedTransition(REQUESTED, CONFIRMED, null),
                 new AllowedTransition(CONFIRMED, REQUESTED, null));
-        var view = new BookingView(null, REQUESTED, null, List.of(), List.of(), null, List.of(), cycle);
+        var view = withStateMachine(REQUESTED, cycle);
 
         var diagram = assertTimeoutPreemptively(Duration.ofSeconds(1), () -> StateDiagram.of(view));
 
@@ -191,7 +188,14 @@ class StateDiagramTest {
     }
 
     private static BookingView view(BookingStatus status, List<BookingAction> availableActions, Transition... steps) {
-        return new BookingView(null, status, null, List.of(steps), List.of(), null, availableActions, TABLE);
+        return new BookingView(
+                null, status, null, List.of(steps), List.of(), null, availableActions, TABLE, null, List.of());
+    }
+
+    /** A view with no timeline and no available action, drawing the given table. */
+    private static BookingView withStateMachine(BookingStatus status, List<AllowedTransition> stateMachine) {
+        return new BookingView(
+                null, status, null, List.of(), List.of(), null, List.of(), stateMachine, null, List.of());
     }
 
     private static StateDiagram.Node node(StateDiagram diagram, String status) {

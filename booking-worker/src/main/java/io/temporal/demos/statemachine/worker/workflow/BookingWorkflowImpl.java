@@ -29,6 +29,8 @@ import io.temporal.demos.statemachine.api.BookingStatus;
 import io.temporal.demos.statemachine.api.BookingView;
 import io.temporal.demos.statemachine.api.BookingWorkflow;
 import io.temporal.demos.statemachine.api.Bookings;
+import io.temporal.demos.statemachine.api.DriverEta;
+import io.temporal.demos.statemachine.api.ReceivedSignal;
 import io.temporal.demos.statemachine.api.Transition;
 import io.temporal.demos.statemachine.worker.activity.BookingActivities;
 
@@ -56,10 +58,12 @@ public class BookingWorkflowImpl implements BookingWorkflow {
     // The booking state is held in plain fields. Replay rebuilds them, so there is no table to keep in sync.
     private final List<Transition> timeline = new ArrayList<>();
     private final List<String> compensations = new ArrayList<>();
+    private final List<ReceivedSignal> signals = new ArrayList<>();
     private BookingRequest request;
     private BookingStatus status;
     private String driverId;
     private String failureReason;
+    private DriverEta driverEta;
 
     @Override
     public BookingStatus book(BookingRequest request) {
@@ -130,7 +134,10 @@ public class BookingWorkflowImpl implements BookingWorkflow {
                 // A read-only constant: a Query is never recorded in the history, so this has no effect on
                 // determinism. Whichever worker answers the Query describes its own table; with Worker Versioning,
                 // a booking pinned to an older build is queried on that build and describes the table it runs.
-                BookingTransitions.allTransitions());
+                BookingTransitions.allTransitions(),
+                // An ETA only means something while the driver is on the way: not once picked up or cancelled.
+                status == DRIVER_ASSIGNED ? driverEta : null,
+                List.copyOf(signals));
     }
 
     // Validators run before an Update is written to the history. When one throws, the caller receives the message
@@ -188,6 +195,46 @@ public class BookingWorkflowImpl implements BookingWorkflow {
         return CANCELLED;
     }
 
+    // A Signal has no validator and no caller waiting for an answer: the server records it in the history whatever
+    // happens, then this handler decides whether to use it. So it never throws. In a Java signal handler, an
+    // unexpected exception (a RuntimeException, say) fails the workflow task, which Temporal retries until a code fix
+    // ships, and an ApplicationFailure would even fail the whole workflow: either way the Signal is not "rejected".
+    // An unusable value is recorded as ignored instead. Nor does it call transitionTo: a Signal reports a fact, and
+    // the status only moves through Updates and the workflow's own steps.
+    @Override
+    public void driverEta(int minutes) {
+        var at = Instant.ofEpochMilli(Workflow.currentTimeMillis());
+        var argument = String.valueOf(minutes);
+        // Its position among the transitions, rather than its time: everything handled in one workflow task (after a
+        // worker restart, a held Update and this Signal, say) gets the same workflow time.
+        var afterTransitions = timeline.size();
+        var ignoredBecause = reasonToIgnoreDriverEta(minutes);
+        if (ignoredBecause != null) {
+            signals.add(new ReceivedSignal(
+                    "driverEta", at, argument, false, "Ignored: " + ignoredBecause, afterTransitions));
+            return;
+        }
+        driverEta = new DriverEta(minutes, at);
+        signals.add(new ReceivedSignal(
+                "driverEta", at, argument, true, "Driver " + minutes + " min away", afterTransitions));
+        Workflow.setCurrentDetails(currentDetails());
+    }
+
+    /** Why a driver ETA cannot be used now, or {@code null} when it can. */
+    private String reasonToIgnoreDriverEta(int minutes) {
+        // A Signal sent with Signal-With-Start is handled before the main method has recorded its first transition.
+        if (status == null) {
+            return "booking not started yet";
+        }
+        if (status != DRIVER_ASSIGNED) {
+            return "booking is " + status;
+        }
+        if (minutes < 0) {
+            return "minutes must be 0 or more";
+        }
+        return null;
+    }
+
     /**
      * Runs the registered compensations and ends the booking. Only the main method calls it, so a cancel Update and a
      * failure can never undo the same step twice.
@@ -227,13 +274,21 @@ public class BookingWorkflowImpl implements BookingWorkflow {
             case REQUESTED -> "Reserving the taxi with the supplier, then capturing the payment.";
             case CONFIRMED -> "Waiting for a driver until " + request.deadline().truncatedTo(ChronoUnit.SECONDS)
                     + ". Past it, the booking is cancelled and refunded.";
-            case DRIVER_ASSIGNED -> "Driver " + driverId + " is on the way. Waiting for the pick-up.";
+            case DRIVER_ASSIGNED -> driverOnTheWay() + " Waiting for the pick-up.";
             case PICKED_UP -> "Ride in progress. Waiting for the drop-off.";
             case COMPLETED -> "Ride completed.";
             case CANCELLING -> "Undoing the steps already done. Reason: " + failureReason;
             case CANCELLED -> "Booking cancelled: " + failureReason;
         };
         return "**Status:** " + status + "\n\n" + next;
+    }
+
+    private String driverOnTheWay() {
+        if (driverEta == null) {
+            return "Driver " + driverId + " is on the way.";
+        }
+        return "Driver " + driverId + " is on the way, about " + driverEta.minutes() + " min away (reported at "
+                + driverEta.reportedAt().truncatedTo(ChronoUnit.SECONDS) + ").";
     }
 
     private void notifyCustomer(String summary, String message) {

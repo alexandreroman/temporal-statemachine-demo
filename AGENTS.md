@@ -2,8 +2,8 @@
 
 Demo of how Temporal replaces a hand-rolled state machine, with taxi
 booking as the use case: a Spring Boot worker runs the booking workflow,
-a Spring Boot web frontend starts, lists, queries and updates bookings.
-The live demo steps are in [DEMO.md](DEMO.md).
+a Spring Boot web frontend starts, lists, queries, updates and signals
+bookings. The live demo steps are in [DEMO.md](DEMO.md).
 
 See [README.md](README.md) for full documentation.
 
@@ -36,7 +36,7 @@ host ports off `CASPER_PORT` (see `.casper.json`).
 - `booking-worker` — Spring Boot app running the Temporal Worker:
   workflow, fake activities with failure injection, tests.
 - `booking-frontend` — Spring Boot web app, Temporal client only:
-  starts, lists, queries and updates bookings.
+  starts, lists, queries, updates and signals bookings.
 
 ## Agents
 
