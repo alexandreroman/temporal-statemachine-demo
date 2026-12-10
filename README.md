@@ -29,7 +29,10 @@ To run the demo live, follow [DEMO.md](DEMO.md).
 | State lost when a process dies      | Any worker resumes from the history |
 
 Failure injection presets (Happy path, Flaky payment, Supplier rejects,
-No driver) trigger each scenario in one click.
+No driver) trigger each scenario in one click; the form draws a random
+customer and ride. *Create 10 random bookings* always deals 6 happy
+path, 2 flaky payment, 1 supplier rejects and 1 no driver bookings, in
+random order.
 
 ## Prerequisites
 
