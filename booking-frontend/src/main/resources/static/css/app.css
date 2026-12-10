@@ -744,13 +744,13 @@ stroke-linejoin='round'/%3E%3C/svg%3E");
     margin: 0;
 }
 
-/* The operator compares the pickup time with the driver deadline that precedes it, so the two always share a row:
-   the pickup time starts a row in the first column and the deadline sits right next to it. */
-.fact-pickup-time {
+/* The operator compares the driver deadline with the pickup time it precedes, so the two always share a row, in
+   chronological order: the deadline starts a row in the first column and the pickup time sits right next to it. */
+.fact-driver-deadline {
     grid-column: 1;
 }
 
-.fact-driver-deadline {
+.fact-pickup-time {
     grid-column: 2;
 }
 
@@ -1244,7 +1244,7 @@ stroke-linejoin='round'/%3E%3C/svg%3E");
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .facts > :not(.fact-pickup-time, .fact-driver-deadline) {
+    .facts > :not(.fact-driver-deadline, .fact-pickup-time) {
         grid-column: 1 / -1;
     }
 

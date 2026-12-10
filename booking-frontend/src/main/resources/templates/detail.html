@@ -31,7 +31,7 @@
                  announce every tick. -->
             <div class="countdown" x-show="showCountdown" x-cloak>
                 <p class="countdown-text" x-show="remainingMillis > 0">
-                    Driver deadline in
+                    Assign driver within
                     <strong class="countdown-time" x-text="formatDuration(remainingSeconds)"></strong>
                     <span class="countdown-hint">durable timer on the Temporal server</span>
                 </p>
@@ -118,13 +118,13 @@
                     <dt>Drop-off address</dt>
                     <dd x-text="view?.request?.dropoffAddress ?? '—'"></dd>
                 </div>
+                <div class="fact-driver-deadline">
+                    <dt>Assign driver by</dt>
+                    <dd class="time" x-text="formatTime(detail?.driverDeadline)"></dd>
+                </div>
                 <div class="fact-pickup-time">
                     <dt>Pickup time</dt>
                     <dd class="time" x-text="formatTime(view?.request?.pickupTime ?? detail?.pickupTime)"></dd>
-                </div>
-                <div class="fact-driver-deadline">
-                    <dt>Driver deadline</dt>
-                    <dd class="time" x-text="formatTime(detail?.driverDeadline)"></dd>
                 </div>
                 <div>
                     <dt>Driver</dt>
