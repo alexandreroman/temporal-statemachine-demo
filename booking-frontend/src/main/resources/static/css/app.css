@@ -1,4 +1,4 @@
-/* State Machine demo (taxi booking use case): navy band, white cards, blue actions, yellow-framed control box,
+/* Durable State Machines (taxi booking use case): navy band, white cards, blue actions, yellow-framed control box,
    large type and strong contrast so it stays readable from a 360 px phone to a projector. Plain CSS, no framework. */
 
 :root {
@@ -156,7 +156,14 @@ label,
     color: #fff;
 }
 
+/* Brand on the left, "powered by Temporal" on the right (hidden on phones, see the 600 px breakpoint). Both only
+   just fit at 600 px, so wrapping stays allowed as a safety net for larger fonts. */
 .site-header-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem 1.5rem;
     padding-block: 0.75rem;
 }
 
@@ -174,6 +181,21 @@ label,
     flex: none;
     width: 1.75rem;
     height: 1.75rem;
+}
+
+.powered-by {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--on-dark-muted);
+    font-size: 0.85rem;
+    text-decoration: none;
+}
+
+/* The SVG keeps its 4:1 ratio; only the height is fixed. */
+.powered-by-logo {
+    width: auto;
+    height: 1.5rem;
 }
 
 /* The hero continues the header colour; its bottom padding leaves room for the control box to overlap it. */
@@ -1219,5 +1241,27 @@ stroke-linejoin='round'/%3E%3C/svg%3E");
 @media (width < 600px) {
     .presets {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* The credit is secondary: on a phone the header keeps only the app name. */
+    .powered-by {
+        display: none;
+    }
+
+    /* At 360 px the hero row is 324 px wide. The longest status badge (DRIVER_ASSIGNED, ~149 px), the gap (9 px)
+       and the Temporal UI button (~158 px) only share that line with the regular badge size, a narrower gap and
+       slimmer sides. The button keeps its 2.75rem touch height. */
+    .hero-title {
+        column-gap: 0.5rem;
+    }
+
+    .hero .badge-large {
+        padding-inline: 0.4rem;
+        font-size: 0.78rem;
+    }
+
+    .hero-end {
+        padding-inline: 0.4rem;
+        font-size: 0.8rem;
     }
 }

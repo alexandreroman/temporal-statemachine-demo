@@ -18,4 +18,4 @@
 - [Specs and plans stay out of Git](references/feedback_untracked_specs.md) — .superlite/, specs and plans are never committed
 - [Temporal dev server runs in Docker Compose](references/project_temporal_compose.md) — in-memory Compose Temporal, Casper port band
 - [Frontend packaged by feature](references/project_frontend_by_feature.md) — create/list/detail/action packages, not layers
-- [UI style: travel-booking look, brand-neutral](references/project_ui_style.md) — palette, title, breadcrumb nav, input actions in dialogs
+- [UI style: travel-booking look, powered by Temporal](references/project_ui_style.md) — palette, Durable State Machines title, Temporal logo only
