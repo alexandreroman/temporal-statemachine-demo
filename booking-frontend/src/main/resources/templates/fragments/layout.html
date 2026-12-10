@@ -3,9 +3,11 @@
 <head th:fragment="head(title)">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="|${title} · State Machine demo|">State Machine demo</title>
+    <title th:text="|${title} · Durable State Machines|">Durable State Machines</title>
     <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
     <link rel="stylesheet" th:href="@{/css/app.css}">
+    <!-- Helpers the components call, deferred like Alpine and listed first, so they are defined before it starts. -->
+    <script defer th:src="@{/js/animation.js}"></script>
     <!-- WebJar served from the classpath; webjars-locator-lite resolves this version-less URL. Deferred: it starts
          once the page is parsed, after the inline scripts that define the components. -->
     <script defer th:src="@{/webjars/alpinejs/dist/cdn.min.js}"></script>
@@ -17,7 +19,12 @@
         <a th:href="@{/}" class="brand">
             <!-- Decorative (empty alt): the link text already names the app. -->
             <img class="brand-icon" th:src="@{/favicon.svg}" alt="" width="32" height="32">
-            State Machine demo
+            Durable State Machines
+        </a>
+        <a class="powered-by" href="https://temporal.io" target="_blank" rel="noopener">
+            powered by
+            <!-- The alt text completes the link text: "powered by Temporal". -->
+            <img class="powered-by-logo" th:src="@{/temporal-logo.svg}" alt="Temporal" width="96" height="24">
         </a>
     </div>
 </header>

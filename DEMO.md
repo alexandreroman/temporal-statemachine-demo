@@ -63,9 +63,14 @@ retries through a `booking_error` table.
 2. Click *Create 10 random bookings*. In the Temporal UI, the events of
    different bookings carry different worker identities.
 3. Open a `CONFIRMED` booking, then stop every worker (Ctrl+C in each
-   terminal). The list still works. The detail page says the Query needs
-   a running worker and shows the status, customer and pickup time the
-   Temporal server recorded.
+   terminal). The list still works (check it in another tab). The detail
+   page says the Query needs a running worker and shows the status,
+   customer and pickup time the Temporal server recorded. The driver
+   deadline bar in the hero keeps running down, since the timer lives on
+   the server. Keep that page open: the bar relies on values the page
+   read before the workers stopped, so a reload loses it. Once the
+   deadline passes, the bar stays empty and the workflow decides what
+   happens when a worker returns.
 4. Click *Assign driver*: the toast says the Update is held by the
    server.
 5. Create a *No driver* booking too, and wait about 15 s so that its
@@ -80,8 +85,9 @@ booking from its history.
 
 ### 5. Timer and compensation
 
-Create a booking with the *No driver* preset. About 10 s later the
-deadline fires: refund, supplier release, `CANCELLED`.
+Create a booking with the *No driver* preset. The bar in the hero counts
+down the driver deadline timer; about 10 s later it fires: refund,
+supplier release, `CANCELLED`.
 
 **Shows:** a durable timer ends a booking that would otherwise stay
 stuck, and the saga undoes what was done, in reverse order.

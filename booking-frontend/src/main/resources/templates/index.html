@@ -65,8 +65,13 @@
                     </tr>
                     </thead>
                     <tbody>
+                    <!-- The key keeps each row's <tr> across the polls, so only a booking that just showed up is a new
+                         element. The entry class is dropped once played: a row Alpine moves is re-inserted, which would
+                         replay it. -->
                     <template x-for="booking in bookings" :key="booking.bookingId">
-                        <tr class="clickable" @click="open(booking)">
+                        <tr class="clickable" @click="open(booking)"
+                            x-init="if (rowsLive) $el.classList.add('row-new')"
+                            @animationend.self="$el.classList.remove('row-new')">
                             <td data-label="Booking">
                                 <a class="mono" :href="detailUrl(booking)" x-text="booking.bookingId"></a>
                             </td>
@@ -74,7 +79,9 @@
                             <td data-label="Pickup" class="time" x-text="formatTime(booking.pickupTime)"></td>
                             <td data-label="Booking status">
                                 <span class="badge" :class="'badge-' + booking.bookingStatus"
-                                      x-text="booking.bookingStatus ?? '—'"></span>
+                                      x-text="booking.bookingStatus ?? '—'"
+                                      x-effect="noticeStatus($el, booking)"
+                                      @animationend="$el.classList.remove('badge-pop')"></span>
                             </td>
                             <td data-label="Execution" x-text="booking.executionStatus"></td>
                             <td data-label="Started" class="time" x-text="formatTime(booking.startedAt)"></td>
@@ -98,6 +105,10 @@
 
 <script>
     function bookingList() {
+        // Last status shown for each booking, to spot a change between two polls. Outside the returned object so
+        // Alpine does not make it reactive.
+        const shownStatuses = new Map();
+
         return {
             groups: [],
             selected: null,
@@ -108,6 +119,10 @@
             createError: null,
             creating: false,
             timer: null,
+            // Set once a list has rendered: rows already there are not news, so only bookings showing up on a later
+            // poll get the entry animation. Reset when the filter changes, as the new list is not news either; the
+            // statuses shown are forgotten too, so a status that changed while hidden by the filter pops nothing.
+            rowsLive: false,
 
             init() {
                 // The status names come from the server, so the page never duplicates the BookingStatus enum.
@@ -168,6 +183,12 @@
                         this.bookings = body.bookings ?? [];
                         this.loaded = true;
                         this.error = null;
+                        if (!this.rowsLive) {
+                            // $nextTick runs once Alpine has drawn these rows.
+                            this.$nextTick(() => {
+                                this.rowsLive = true;
+                            });
+                        }
                     }
                 } catch (e) {
                     if (url === this.url()) {
@@ -181,6 +202,8 @@
 
             select(option) {
                 this.selected = option;
+                this.rowsLive = false;
+                shownStatuses.clear();
                 this.load();
             },
 
@@ -199,6 +222,17 @@
                     this.createError = 'Cannot create bookings: ' + e.message;
                 } finally {
                     this.creating = false;
+                }
+            },
+
+            // Pops a row's badge when its status differs from the last one shown. A booking seen for the first time
+            // has nothing to differ from, so the first render pops nothing.
+            noticeStatus(badge, booking) {
+                const id = booking.bookingId;
+                const changed = shownStatuses.has(id) && shownStatuses.get(id) !== booking.bookingStatus;
+                shownStatuses.set(id, booking.bookingStatus);
+                if (changed) {
+                    replayAnimation(badge, 'badge-pop');
                 }
             },
 
