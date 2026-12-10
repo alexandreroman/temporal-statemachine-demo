@@ -16,6 +16,9 @@ under 10 minutes, what Temporal changes.
   table is needed.
 - **Durable timer**: a booking with no driver before its deadline is
   cancelled automatically, even across worker restarts.
+- **Several workers, or none for a while**: any number of workers share
+  the bookings. Stop all of them and nothing is lost: the next worker to
+  start resumes every booking from its history.
 - **Saga compensations**: on cancellation or a missed deadline, the
   payment is refunded and the supplier released, in reverse order. When
   the supplier rejects the booking, nothing was done yet, so nothing is
@@ -52,7 +55,14 @@ Open <http://localhost:8080>, click **New booking**, pick a preset and
 submit.
 
 `make dev` starts Temporal, then both apps in one terminal. For the demo,
-prefer separate terminals, because step 4 stops the worker on its own.
+prefer separate terminals, because step 4 stops the workers on their own.
+
+For more workers, run `make worker` again in another terminal, once the
+previous one has started: each run builds the worker module with Maven, and
+two builds at the same instant break each other. Each worker logs its
+identity (`Worker polling the task queue identity="<pid>@<host>"`), the
+same value the Temporal UI shows on the events that worker ran.
+
 `make infra-down` removes the Temporal container and every booking with
 it (the dev server keeps its data in memory).
 
@@ -61,7 +71,7 @@ it (the dev server keeps its data in memory).
 | Command           | What it does                                         |
 | ----------------- | ---------------------------------------------------- |
 | `make infra-up`   | Starts Temporal with the `BookingStatus` attribute   |
-| `make worker`     | Runs the worker (Ctrl+C stops it mid-demo)           |
+| `make worker`     | Runs a worker; run it again for one more worker      |
 | `make frontend`   | Runs the UI on port 8080 (`PORT` overrides it)       |
 | `make dev`        | Temporal, worker and frontend together               |
 | `make infra-down` | Removes the Temporal container (wipes every booking) |
@@ -82,11 +92,19 @@ it (the dev server keeps its data in memory).
    *Flaky payment* preset. The pending activity shows the attempt number
    climbing (2, 3, 4) with the last failure; attempt 4 succeeds and the
    booking is `CONFIRMED`.
-4. **Durability**: start a booking, stop the worker (Ctrl+C) mid-flow. The
-   booking still exists and the list still works; the detail page says the
-   Query needs a running worker. An action clicked now waits until a
-   worker is back. Restart the worker: the booking resumes where it
-   stopped.
+4. **Several workers, then none**: start a second and a third worker
+   (`make worker` in new terminals). Click *Create 10 random bookings*;
+   in the Temporal UI, the events of different bookings carry different
+   worker identities. Open a `CONFIRMED` booking, then stop every worker
+   (Ctrl+C in each terminal). The list still works. The detail page says
+   the Query needs a running worker and shows the status, customer and
+   pickup time the Temporal server recorded. Click *Assign driver*: the
+   toast says the Update is held by the server. Create a *No driver*
+   booking too, and wait about 15 s so that its deadline passes while no
+   worker runs. Restart a single worker: the held Update is validated,
+   then applied (`DRIVER_ASSIGNED`); the *No driver* booking runs, finds
+   its deadline already past and cancels with its compensations. Every
+   timeline is complete.
 5. **Timer and compensation**: create a booking with the *No driver*
    preset. About 10 s later the deadline fires: refund, supplier release,
    `CANCELLED`.
@@ -108,20 +126,37 @@ it (the dev server keeps its data in memory).
 | Stuck booking: no cancel / refund   | `cancel` Update runs the saga       |
 | Finding broken bookings             | Visibility query on `BookingStatus` |
 
+### What survives a stopped worker
+
+| Guaranteed by               | What                                       |
+| --------------------------- | ------------------------------------------ |
+| Temporal server             | History, timers, retry attempt numbers     |
+| Temporal server (in memory) | An Update no worker has accepted yet       |
+| The workflow code           | Same state rebuilt by replay on any worker |
+| The fake activities         | Failures injected from the attempt number  |
+
+Workers hold no booking state: a new worker rebuilds each booking by
+replaying its history. An activity attempt cut short by a stopped worker
+is retried after its 10 s start-to-close timeout, so activities run at
+least once; a real payment gateway would need an idempotency key, such as
+the booking ID.
+
+An Update sent while no worker runs is not in the history yet: the server
+holds it in memory until a worker validates it, then records it if
+accepted. The dev server keeps everything in memory anyway: restarting or
+removing its container wipes every booking.
+
 ### Replay test
 
-`BookingWorkflowReplayTest` replays a recorded history
-(`booking-worker/src/test/resources/histories/happy-path.json`) against the
-current workflow code. If a code change would make running bookings
-replay differently (non-determinism), the test fails before the change
-ships. To refresh the history after an intended change, run a happy-path
-booking against the dev server, then export its history:
-
-```bash
-docker compose exec temporal temporal workflow show \
-  --workflow-id booking-<id> --output json \
-  > booking-worker/src/test/resources/histories/happy-path.json
-```
+`BookingWorkflowReplayTest` replays recorded histories
+(`booking-worker/src/test/resources/histories/`) against the current
+workflow code: a happy path, plus three bookings recorded while every
+worker was killed mid-booking and a new worker took over. If a code change
+would make running bookings replay differently (non-determinism), the
+test fails before the change ships. The comment at the top of that test
+class explains how to refresh a history after an intended change; without
+a local `temporal` CLI, prefix its command with
+`docker compose exec temporal`.
 
 ## Configuration
 

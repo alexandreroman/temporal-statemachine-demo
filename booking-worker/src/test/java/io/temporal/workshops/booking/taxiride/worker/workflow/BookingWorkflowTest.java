@@ -7,39 +7,37 @@ import static io.temporal.workshops.booking.taxiride.api.BookingStatus.CONFIRMED
 import static io.temporal.workshops.booking.taxiride.api.BookingStatus.DRIVER_ASSIGNED;
 import static io.temporal.workshops.booking.taxiride.api.BookingStatus.PICKED_UP;
 import static io.temporal.workshops.booking.taxiride.api.BookingStatus.REQUESTED;
+import static io.temporal.workshops.booking.taxiride.worker.workflow.BookingTestFixture.awaitStatus;
+import static io.temporal.workshops.booking.taxiride.worker.workflow.BookingTestFixture.mockActivities;
+import static io.temporal.workshops.booking.taxiride.worker.workflow.BookingTestFixture.newEnvironment;
+import static io.temporal.workshops.booking.taxiride.worker.workflow.BookingTestFixture.registerBookingWorkflow;
+import static io.temporal.workshops.booking.taxiride.worker.workflow.BookingTestFixture.requestWithPickupIn;
+import static io.temporal.workshops.booking.taxiride.worker.workflow.BookingTestFixture.resultOf;
+import static io.temporal.workshops.booking.taxiride.worker.workflow.BookingTestFixture.start;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.withSettings;
 
 import java.time.Duration;
 import java.time.Instant;
 
 import io.temporal.api.enums.v1.EventType;
-import io.temporal.api.enums.v1.IndexedValueType;
 import io.temporal.client.WorkflowClient;
-import io.temporal.client.WorkflowOptions;
 import io.temporal.client.WorkflowStub;
 import io.temporal.client.WorkflowUpdateException;
 import io.temporal.failure.ApplicationFailure;
 import io.temporal.testing.TestWorkflowEnvironment;
-import io.temporal.worker.WorkflowImplementationOptions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import io.temporal.workshops.booking.taxiride.api.BookingRequest;
-import io.temporal.workshops.booking.taxiride.api.BookingStatus;
 import io.temporal.workshops.booking.taxiride.api.BookingWorkflow;
 import io.temporal.workshops.booking.taxiride.api.Bookings;
-import io.temporal.workshops.booking.taxiride.api.DemoOptions;
 import io.temporal.workshops.booking.taxiride.api.Transition;
 import io.temporal.workshops.booking.taxiride.worker.activity.BookingActivities;
 
@@ -48,27 +46,17 @@ import io.temporal.workshops.booking.taxiride.worker.activity.BookingActivities;
  * the test waits for a result, so a 10-minute timer fires in milliseconds: no running server, no real waiting.
  */
 class BookingWorkflowTest {
-    private static final Duration ASSIGNMENT_LEAD_TIME = Duration.ofMinutes(1);
-    private static final DemoOptions NO_FAILURE_NO_LATENCY = new DemoOptions(false, 0, Duration.ZERO);
-
     private TestWorkflowEnvironment env;
     private WorkflowClient client;
     private BookingActivities activities;
 
     @BeforeEach
     void setUp() {
-        env = TestWorkflowEnvironment.newInstance();
-        // The in-memory service only accepts search attributes it knows, like a real namespace.
-        env.registerSearchAttribute("BookingStatus", IndexedValueType.INDEXED_VALUE_TYPE_KEYWORD);
+        env = newEnvironment();
 
         var worker = env.newWorker(Bookings.TASK_QUEUE);
-        // Same activity options as the worker app, with the shortest allowed backoff.
-        var workflowOptions = WorkflowImplementationOptions.newBuilder()
-                .setDefaultActivityOptions(BookingActivityOptions.create(Duration.ofSeconds(1)))
-                .build();
-        worker.registerWorkflowImplementationTypes(workflowOptions, BookingWorkflowImpl.class);
-        // Without annotations: Temporal must see the activity interface, not the annotations Mockito would copy.
-        activities = mock(BookingActivities.class, withSettings().withoutAnnotations());
+        registerBookingWorkflow(worker);
+        activities = mockActivities();
         worker.registerActivitiesImplementations(activities);
 
         env.start();
@@ -82,7 +70,7 @@ class BookingWorkflowTest {
 
     @Test
     void happyPathCompletesTheRide() {
-        var booking = start(requestWithPickupIn(Duration.ofHours(1)));
+        var booking = start(client, requestWithPickupIn(env, Duration.ofHours(1)));
         awaitStatus(booking, CONFIRMED);
 
         assertThat(booking.driverAssigned("driver-7")).isEqualTo(DRIVER_ASSIGNED);
@@ -103,8 +91,8 @@ class BookingWorkflowTest {
 
     @Test
     void pickUpBeforeDriverAssignedIsRejected() {
-        var request = requestWithPickupIn(Duration.ofHours(1));
-        var booking = start(request);
+        var request = requestWithPickupIn(env, Duration.ofHours(1));
+        var booking = start(client, request);
         awaitStatus(booking, CONFIRMED);
 
         var rejection = assertThrows(WorkflowUpdateException.class, booking::pickUp);
@@ -121,7 +109,7 @@ class BookingWorkflowTest {
 
     @Test
     void cancelWhileConfirmedRefundsThenCancelsWithSupplier() {
-        var booking = start(requestWithPickupIn(Duration.ofHours(1)));
+        var booking = start(client, requestWithPickupIn(env, Duration.ofHours(1)));
         awaitStatus(booking, CONFIRMED);
 
         // The Update returns only once the compensations are done.
@@ -141,8 +129,8 @@ class BookingWorkflowTest {
 
     @Test
     void noDriverBeforeTheDeadlineCancelsTheBooking() {
-        var request = requestWithPickupIn(Duration.ofMinutes(10));
-        var booking = start(request);
+        var request = requestWithPickupIn(env, Duration.ofMinutes(10));
+        var booking = start(client, request);
 
         // Waiting for the result lets the test service skip time: the deadline timer fires at once.
         assertThat(resultOf(booking)).isEqualTo(CANCELLED);
@@ -160,7 +148,7 @@ class BookingWorkflowTest {
         doThrow(paymentGatewayUnavailable(1), paymentGatewayUnavailable(2))
                 .doNothing()
                 .when(activities).capturePayment(any());
-        var booking = start(requestWithPickupIn(Duration.ofHours(1)));
+        var booking = start(client, requestWithPickupIn(env, Duration.ofHours(1)));
 
         // Skips the retry backoff (1s, then 1s) instead of waiting for it in real time.
         env.sleep(Duration.ofSeconds(5));
@@ -174,7 +162,7 @@ class BookingWorkflowTest {
     void supplierRejectionCancelsWithoutCompensation() {
         doThrow(ApplicationFailure.newNonRetryableFailure("Supplier rejected the reservation", "SupplierRejected"))
                 .when(activities).reserveWithSupplier(any());
-        var booking = start(requestWithPickupIn(Duration.ofHours(1)));
+        var booking = start(client, requestWithPickupIn(env, Duration.ofHours(1)));
 
         assertThat(resultOf(booking)).isEqualTo(CANCELLED);
 
@@ -191,8 +179,8 @@ class BookingWorkflowTest {
 
     @Test
     void driverAssignedJustBeforeTheDeadlineKeepsTheBooking() {
-        var request = requestWithPickupIn(Duration.ofMinutes(10));
-        var booking = start(request);
+        var request = requestWithPickupIn(env, Duration.ofMinutes(10));
+        var booking = start(client, request);
         awaitStatus(booking, CONFIRMED);
 
         // The driver is assigned one second before the deadline, then the clock moves past it.
@@ -209,42 +197,6 @@ class BookingWorkflowTest {
         assertThat(booking.pickUp()).isEqualTo(PICKED_UP);
         assertThat(booking.dropOff()).isEqualTo(COMPLETED);
         assertThat(resultOf(booking)).isEqualTo(COMPLETED);
-    }
-
-    private BookingRequest requestWithPickupIn(Duration untilPickup) {
-        // Test time, not wall-clock time: the test service clock jumps ahead when it skips time.
-        var now = Instant.ofEpochMilli(env.currentTimeMillis());
-        return new BookingRequest(
-                "test-" + System.nanoTime(),
-                "Ada Lovelace",
-                "1 Main Street",
-                "Central Station",
-                now.plus(untilPickup),
-                ASSIGNMENT_LEAD_TIME,
-                NO_FAILURE_NO_LATENCY);
-    }
-
-    /** Starts the workflow without waiting for it, then returns a stub bound to it for Queries and Updates. */
-    private BookingWorkflow start(BookingRequest request) {
-        var workflowId = Bookings.workflowId(request.bookingId());
-        var options = WorkflowOptions.newBuilder()
-                .setWorkflowId(workflowId)
-                .setTaskQueue(Bookings.TASK_QUEUE)
-                .build();
-        var starter = client.newWorkflowStub(BookingWorkflow.class, options);
-        WorkflowClient.start(starter::book, request);
-        return client.newWorkflowStub(BookingWorkflow.class, workflowId);
-    }
-
-    /** Updates are validated against the current status, so a test first waits for the status it expects. */
-    private static void awaitStatus(BookingWorkflow booking, BookingStatus expected) {
-        await().atMost(Duration.ofSeconds(10))
-                .pollInterval(Duration.ofMillis(20))
-                .until(() -> booking.view().status() == expected);
-    }
-
-    private static BookingStatus resultOf(BookingWorkflow booking) {
-        return WorkflowStub.fromTyped(booking).getResult(BookingStatus.class);
     }
 
     private static String searchableStatusOf(BookingWorkflow booking) {
