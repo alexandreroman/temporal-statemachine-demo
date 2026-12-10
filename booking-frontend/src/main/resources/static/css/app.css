@@ -1,4 +1,4 @@
-/* Taxi Booking demo: travel-booking look (navy band, white cards, blue actions, yellow-framed control box),
+/* State Machine demo (taxi booking use case): navy band, white cards, blue actions, yellow-framed control box,
    large type and strong contrast so it stays readable from a 360 px phone to a projector. Plain CSS, no framework. */
 
 :root {

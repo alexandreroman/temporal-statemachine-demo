@@ -5,20 +5,20 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>io.temporal.workshops</groupId>
-        <artifactId>booking-taxi-ride-workshop</artifactId>
+        <groupId>io.temporal.demos</groupId>
+        <artifactId>temporal-state-machine-demo</artifactId>
         <version>0.1.0-SNAPSHOT</version>
     </parent>
 
     <artifactId>booking-frontend</artifactId>
     <description>
-        Web frontend of the workshop: starts, lists, queries and updates bookings.
+        Web frontend of the demo: starts, lists, queries and updates bookings.
         Temporal client only, it never runs a worker.
     </description>
 
     <dependencies>
         <dependency>
-            <groupId>io.temporal.workshops</groupId>
+            <groupId>io.temporal.demos</groupId>
             <artifactId>booking-api</artifactId>
         </dependency>
         <dependency>

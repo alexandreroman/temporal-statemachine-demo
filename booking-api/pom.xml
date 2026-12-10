@@ -5,8 +5,8 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>io.temporal.workshops</groupId>
-        <artifactId>booking-taxi-ride-workshop</artifactId>
+        <groupId>io.temporal.demos</groupId>
+        <artifactId>temporal-state-machine-demo</artifactId>
         <version>0.1.0-SNAPSHOT</version>
     </parent>
 

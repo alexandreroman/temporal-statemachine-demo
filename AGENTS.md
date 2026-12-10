@@ -1,8 +1,9 @@
-# Booking Taxi Ride Workshop
+# Temporal State Machine Demo
 
-Taxi Booking demo showing how Temporal replaces a hand-rolled booking
-state machine: a Spring Boot worker runs the booking workflow, a Spring
-Boot web frontend starts, lists, queries and updates bookings.
+Demo of how Temporal replaces a hand-rolled state machine, with taxi
+booking as the use case: a Spring Boot worker runs the booking workflow,
+a Spring Boot web frontend starts, lists, queries and updates bookings.
+The live demo steps are in [DEMO.md](DEMO.md).
 
 See [README.md](README.md) for full documentation.
 
