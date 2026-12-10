@@ -13,7 +13,7 @@ endif
 # Local overrides, loaded only for dev/test targets so that
 # deploy/release targets see the canonical .env values only.
 # Sequential include means later assignments win.
-DEV_TARGETS := dev test check infra-up infra-down worker frontend
+DEV_TARGETS := dev test check infra-up infra-down worker frontend app-up app-down
 GOALS := $(or $(MAKECMDGOALS),$(.DEFAULT_GOAL))
 ifneq (,$(filter $(DEV_TARGETS),$(GOALS)))
 ifneq (,$(wildcard .env.local))
@@ -37,7 +37,7 @@ infra-up: ## Start the Temporal dev server (Compose) and wait until it is health
 	$(COMPOSE) up -d --wait temporal
 
 .PHONY: infra-down
-infra-down: ## Stop and remove the Temporal dev server (wipes every booking)
+infra-down: ## Stop and remove every container, Temporal included (wipes every booking)
 	$(COMPOSE) down
 	@scripts/casper-info.sh clear
 
@@ -57,7 +57,11 @@ frontend: install-api ## Run the booking UI (http://localhost:8080 by default)
 ##@ Develop
 
 .PHONY: dev
-dev: infra-up install-api ## Start Temporal, then run worker and frontend (DevTools restart)
+dev: infra-up install-api ## Start Temporal only, then run worker and frontend on the host (DevTools restart)
+	# Stop the containerized apps of `make app-up`, if any: they would bind the
+	# frontend's host port and poll the task queue alongside the host-run apps.
+	# Temporal keeps running, and with it every booking.
+	$(COMPOSE) stop worker frontend
 	@scripts/casper-info.sh publish
 	# Trap reaps the whole process group (kill 0) on exit or signal, so no
 	# orphaned processes survive Ctrl-C or a child crash.
@@ -65,6 +69,20 @@ dev: infra-up install-api ## Start Temporal, then run worker and frontend (DevTo
 		( $(MVNW) -q -pl booking-worker spring-boot:run $(RUN_ARGS); kill 0 ) & \
 		( $(MVNW) -q -pl booking-frontend spring-boot:run $(RUN_ARGS); kill 0 ) & \
 		wait
+
+##@ Stack
+
+# --wait returns once every service is ready: healthy when it declares a
+# healthcheck (all of them here), running otherwise.
+.PHONY: app-up
+app-up: ## Build and start the whole demo in containers: Temporal, 3 workers, frontend
+	@scripts/casper-info.sh publish
+	$(COMPOSE) up -d --build --wait
+
+.PHONY: app-down
+app-down: ## Tear down the whole demo (removes containers and network, wipes every booking)
+	$(COMPOSE) down
+	@scripts/casper-info.sh clear
 
 ##@ Quality
 
