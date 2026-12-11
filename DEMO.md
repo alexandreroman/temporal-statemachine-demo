@@ -1,7 +1,7 @@
 # Demo Script
 
 A live walkthrough of the taxi booking demo, in under 10 minutes. Each
-step shows how Temporal handles one pain of a hand-rolled state machine.
+step shows one Temporal feature at work in the booking workflow.
 
 ## Before the demo
 
@@ -37,7 +37,8 @@ event history. Each activity and the driver deadline timer show a summary
 in the timeline, and the workflow page shows the current details: its
 status and what it is doing or waiting for.
 
-**Shows:** the event history replaces log-diving.
+**Shows:** the event history records every step of a booking, with its
+inputs, results and timings.
 
 ### 2. Enforced transitions
 
@@ -48,14 +49,14 @@ now: ASSIGN_DRIVER, CANCEL.* The history has no trace of it.
 **Shows:** an Update validator rejects an invalid move before it reaches
 the history.
 
-### 3. Retries instead of an error table
+### 3. Automatic retries
 
 Create a booking with the *Flaky payment* preset. The pending activity
 shows the attempt number climbing (2, 3, 4) with the last failure;
 attempt 4 succeeds and the booking is `CONFIRMED`.
 
-**Shows:** a retry policy with exponential backoff replaces manual
-retries through a `booking_error` table.
+**Shows:** a retry policy with exponential backoff retries a failed
+activity on its own, with no retry code in the workflow.
 
 ### 4. Several workers, then none
 
@@ -101,7 +102,8 @@ reason; submit it). The Update returns `CANCELLED` only after the
 compensations ran. Then try to cancel a booking that is already picked
 up: rejected.
 
-**Shows:** a stuck or unwanted booking can be cancelled and refunded.
+**Shows:** an Update answers only once the workflow has run the
+compensations, in reverse order: the caller gets the final `CANCELLED`.
 
 ### 7. Find stuck bookings
 
@@ -114,7 +116,7 @@ bookings miss their driver deadline 4 to 14 minutes after creation and
 get cancelled.
 
 **Shows:** a visibility query on the `BookingStatus` search attribute
-finds broken bookings without a database query.
+finds stuck bookings across every workflow on the Temporal server.
 
 ### 8. Signal vs Update
 

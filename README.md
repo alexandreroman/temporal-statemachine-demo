@@ -7,7 +7,7 @@
 [license-badge]: https://img.shields.io/badge/license-Apache--2.0-blue.svg
 [license]: LICENSE
 
-A demo of how Temporal replaces a hand-rolled state machine, with taxi
+A demo of a state machine run as a durable Temporal workflow, with taxi
 booking as the use case. A Spring Boot worker runs one durable workflow
 per booking, and a small web UI starts, lists, inspects and drives
 bookings. It is written for developers discovering Temporal.
@@ -18,16 +18,17 @@ To run the demo live, follow [DEMO.md](DEMO.md).
 
 ## What it shows
 
-| Hand-rolled state machine           | With Temporal                       |
-| ----------------------------------- | ----------------------------------- |
-| Transitions are not enforced        | Update validators reject bad moves  |
-| Bookings stuck in a state           | Durable timer cancels at deadline   |
-| Retries via a `booking_error` table | Retry policy, attempts shown live   |
-| Debugging means log-diving          | Event history in the Temporal UI    |
-| Stuck booking: no cancel / refund   | `cancel` Update runs the saga       |
-| Finding broken bookings             | Visibility query on `BookingStatus` |
-| State lost when a process dies      | Any worker resumes from the history |
-| Follow-up work tied to a record     | Child workflow outlives the booking |
+| Temporal feature       | What the booking does with it                |
+| ---------------------- | -------------------------------------------- |
+| Update validators      | Rejects a move the current state forbids     |
+| Durable timer          | Cancels a booking with no driver in time     |
+| Activity retry policy  | Retries a flaky payment, attempts shown live |
+| Event history          | Every step of a booking in the Temporal UI   |
+| `cancel` Update + saga | Cancels and refunds, compensating in reverse |
+| Visibility query       | Finds stuck bookings by `BookingStatus`      |
+| Signal                 | Driver ETA: recorded, never answered         |
+| Replay on any worker   | A stopped worker loses no booking            |
+| Child workflow         | Feedback that outlives the booking           |
 
 Failure injection presets (Happy path, Flaky payment, Supplier rejects,
 No driver) trigger each scenario in one click; the form draws a random

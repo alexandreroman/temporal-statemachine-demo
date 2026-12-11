@@ -48,7 +48,7 @@ class BookingActivitiesImpl implements BookingActivities {
                     .addKeyValue("bookingId", request.bookingId())
                     .addKeyValue("attempt", attempt)
                     .log();
-            // Retryable: Temporal schedules the next attempt itself, no error table and no manual replay needed.
+            // Retryable: Temporal schedules the next attempt itself, following the activity's retry policy.
             throw ApplicationFailure.newFailure(
                     "Payment gateway unavailable (simulated, attempt %d)".formatted(attempt),
                     "PaymentGatewayUnavailable");
