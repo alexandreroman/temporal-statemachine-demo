@@ -18,17 +18,19 @@ To run the demo live, follow [DEMO.md](DEMO.md).
 
 ## What it shows
 
-| Temporal feature       | What the booking does with it                |
-| ---------------------- | -------------------------------------------- |
-| Update validators      | Rejects a move the current state forbids     |
-| Durable timer          | Cancels a booking with no driver in time     |
-| Activity retry policy  | Retries a flaky payment, attempts shown live |
-| Event history          | Every step of a booking in the Temporal UI   |
-| `cancel` Update + saga | Cancels and refunds, compensating in reverse |
-| Visibility query       | Finds stuck bookings by `BookingStatus`      |
-| Signal                 | Driver ETA: recorded, never answered         |
-| Replay on any worker   | A stopped worker loses no booking            |
-| Child workflow         | Feedback that outlives the booking           |
+| Temporal feature         | What the booking does with it                |
+| ------------------------ | -------------------------------------------- |
+| Update validators        | Rejects a move the current state forbids     |
+| Durable timer            | Cancels a booking with no driver in time     |
+| Activity retry policy    | Retries a flaky payment, attempts shown live |
+| Event history            | Every step of a booking in the Temporal UI   |
+| `cancel` Update + [saga] | Cancels and refunds, compensating in reverse |
+| Visibility query         | Finds stuck bookings by `BookingStatus`      |
+| Signal                   | Driver ETA: recorded, never answered         |
+| Replay on any worker     | A stopped worker loses no booking            |
+| Child workflow           | Feedback that outlives the booking           |
+
+[saga]: #saga
 
 Failure injection presets (Happy path, Flaky payment, Supplier rejects,
 No driver) trigger each scenario in one click; the form draws a random
@@ -165,7 +167,7 @@ The frontend holds no business rule: it starts workflows, runs visibility
 queries, reads one booking with the `view()` Query, sends the operator
 actions as Updates and the driver's ETA as the `driverEta` Signal, and
 rates a ride through the feedback child's `rate` Update. The transition
-table, the timer and the saga all live in the workflow.
+table, the timer and the [saga](#saga) all live in the workflow.
 
 The booking workflow exposes:
 
@@ -204,6 +206,65 @@ before any validator runs; the frontend reads the child's result
 | `booking-api`      | Contract: workflow interfaces, records, constants      |
 | `booking-worker`   | Worker: both workflows, fake activities, tests         |
 | `booking-frontend` | Web app (Thymeleaf, Alpine.js, plain CSS), client only |
+
+## Saga
+
+A booking spans two systems the workflow does not own: the taxi supplier
+and the payment provider. No transaction covers both, so when a booking
+cannot go on, the workflow undoes the steps already done, one by one, in
+reverse order: a saga. It uses the Java SDK's `io.temporal.workflow.Saga`.
+
+Each step registers its compensation only once it has succeeded, so a
+step that failed or never ran is never undone (simplified from `book()` in
+[`BookingWorkflowImpl`](booking-worker/src/main/java/io/temporal/demos/statemachine/worker/workflow/BookingWorkflowImpl.java)):
+
+```java
+var saga = new Saga(new Saga.Options.Builder().build());
+activities.reserveWithSupplier(request);
+saga.addCompensation(() -> activities.cancelWithSupplier(request));
+activities.capturePayment(request);
+saga.addCompensation(() -> activities.refundPayment(request));
+// Later, when the booking cannot go on:
+saga.compensate();  // refund first, then cancel with the supplier
+```
+
+Three things trigger the compensations:
+
+- A non-retryable failure of the reservation or the payment, such as the
+  supplier rejecting the reservation. A retryable failure (the *Flaky
+  payment* preset) never gets there: Temporal retries the activity until
+  it succeeds.
+- The driver deadline timer firing while the booking is still
+  `CONFIRMED`.
+- A `cancel` Update, accepted in `REQUESTED`, `CONFIRMED` or
+  `DRIVER_ASSIGNED`. One that arrives while an activity runs is honoured
+  once that step ends, before the next one starts.
+
+With the *Supplier rejects* preset, the reservation fails before any
+compensation is registered: the booking is cancelled with nothing to
+undo.
+
+Only the main workflow method calls `saga.compensate()`. The `cancel`
+Update handler moves the booking to `CANCELLING` and waits; the main
+method sees that status and runs the compensations. A cancel Update and
+a failure can therefore never undo the same step twice, and the Update
+returns `CANCELLED` only once the compensations ran.
+
+While the booking is `CANCELLING`, the compensations run; then it is
+`CANCELLED`. The detail page lists the compensations that ran
+(`BookingView.compensations`). In the Temporal UI event history they are
+activities like any other, summarised *Refund payment (compensation)*
+and *Cancel with supplier (compensation)*.
+
+Compensations being activities, they get the same timeouts and retry
+policy as the other steps, and survive a worker crash. The saga itself
+is never stored: replay rebuilds it by running the same workflow code,
+so a fresh worker registers the same compensations, takes the results
+of those already done from the history, and runs the rest.
+
+[DEMO.md](DEMO.md) shows it live in steps
+[5](DEMO.md#5-timer-and-compensation) (timer) and
+[6](DEMO.md#6-customer-cancel) (customer cancel).
 
 ## License
 

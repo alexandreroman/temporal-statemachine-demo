@@ -93,7 +93,8 @@ down the driver deadline timer; about 10 s later it fires: refund,
 supplier release, `CANCELLED`.
 
 **Shows:** a durable timer ends a booking that would otherwise stay
-stuck, and the saga undoes what was done, in reverse order.
+stuck, and the [saga](README.md#saga) undoes what was done, in reverse
+order.
 
 ### 6. Customer cancel
 
@@ -103,7 +104,8 @@ compensations ran. Then try to cancel a booking that is already picked
 up: rejected.
 
 **Shows:** an Update answers only once the workflow has run the
-compensations, in reverse order: the caller gets the final `CANCELLED`.
+compensations of the [saga](README.md#saga), in reverse order: the
+caller gets the final `CANCELLED`.
 
 ### 7. Find stuck bookings
 
