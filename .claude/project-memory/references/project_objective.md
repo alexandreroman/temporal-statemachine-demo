@@ -6,23 +6,22 @@ type: project
 
 # Project objective and audience
 
-The project demonstrates how Temporal replaces a hand-rolled state machine,
-with taxi booking as its use case. Its audience is developers discovering
-Temporal, typically Java / Spring Boot developers who maintain a state
-machine embedded in an application. Its demo script runs live in under 10
+The project demonstrates a state machine run as a durable Temporal
+workflow, with taxi booking as its use case. Its audience is developers
+discovering Temporal, typically Java / Spring Boot developers who build
+long-running business processes. Its demo script runs live in under 10
 minutes on a laptop (possibly projected, offline once dependencies are
 downloaded).
 
-It addresses the classic pains of a hand-rolled state machine: state
-transitions that nothing enforces, bookings stuck in non-terminal states,
-manual retries through an error table (`booking_error`), debugging by
-log-diving, and stuck bookings that the customer cannot cancel or get
-refunded.
+Each demo step shows one Temporal feature at work in the booking
+workflow. Docs, comments and UI present each Temporal feature on its own
+terms, by what it does for the booking.
 
-**Why:** every feature exists to show, live, how Temporal addresses one of
-those pains.
+**Why:** the demo stays generic and shows, live, what each Temporal
+feature brings to a booking workflow.
 
-**How to apply:** prefer demo clarity over production completeness; follow
-the UI style note for titles, branding and look; out of scope unless asked:
+**How to apply:** prefer demo clarity over production completeness;
+describe each feature by what it does; follow the UI style
+note for titles, branding and look; out of scope unless asked:
 ride sharing (`RideWorkflow`), Worker Versioning, authentication,
 persistence, Kubernetes.

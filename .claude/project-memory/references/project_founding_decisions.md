@@ -20,10 +20,7 @@ type: project
   WebJars, and one hand-written stylesheet (plain CSS, no CSS framework).
   No htmx. No database, no authentication, no
   Node/npm toolchain.
-- The workflow design comes from the written brief alone: there is no
-  `reference/BookingWorkflow.java` file.
-- Committed files name no company or brand: the repository stays
-  brand-neutral.
+- Temporal is the only company or brand named in committed files.
 
 **Why:** Java / Spring Boot is the most common stack among the developers
 the demo addresses; the demo must run offline, so frontend assets are

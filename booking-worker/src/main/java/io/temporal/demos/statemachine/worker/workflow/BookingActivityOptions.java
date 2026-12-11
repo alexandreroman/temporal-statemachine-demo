@@ -8,9 +8,9 @@ import io.temporal.common.RetryOptions;
 /**
  * Timeouts and retry policy of the booking activities, shared by the worker and the tests.
  *
- * <p>This retry policy replaces the {@code booking_error} table and its manual retries: Temporal retries a failed
- * activity on its own, with exponential backoff, until it succeeds or throws a non-retryable failure. No maximum
- * number of attempts is set on purpose: a transient outage just delays the booking instead of losing it.
+ * <p>Temporal retries a failed activity on its own, with exponential backoff, until it succeeds or throws a
+ * non-retryable failure. No maximum number of attempts is set on purpose: a transient outage just delays the booking
+ * rather than losing it.
  */
 public final class BookingActivityOptions {
     private static final Duration START_TO_CLOSE_TIMEOUT = Duration.ofSeconds(10);

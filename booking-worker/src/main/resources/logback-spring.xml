@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Spring Boot's default console logging, plus one turbo filter. The includes rebuild what Spring Boot sets up without
+    this file, so logging.level and logging.pattern.console in application.yaml keep applying.
+-->
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+
+    <!-- Drops the SDK warning about the timers it cancels on purpose: see the class for why. -->
+    <turboFilter class="io.temporal.demos.statemachine.worker.CancelledTimerWarningFilter"/>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

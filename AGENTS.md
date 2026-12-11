@@ -1,6 +1,6 @@
 # Temporal State Machine Demo
 
-Demo of how Temporal replaces a hand-rolled state machine, with taxi
+Demo of a state machine run as a durable Temporal workflow, with taxi
 booking as the use case: a Spring Boot worker runs the booking workflow
 and the feedback child workflow each completed booking starts, a Spring
 Boot web frontend starts, lists, queries, updates and signals bookings,
