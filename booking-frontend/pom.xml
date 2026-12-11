@@ -12,8 +12,9 @@
 
     <artifactId>booking-frontend</artifactId>
     <description>
-        Web frontend of the demo: starts, lists, queries and updates bookings.
-        Temporal client only, it never runs a worker.
+        Spring Boot web app, Temporal client only: starts, lists, queries,
+        updates and signals bookings; queries and updates (rates) the feedback
+        child.
     </description>
 
     <dependencies>

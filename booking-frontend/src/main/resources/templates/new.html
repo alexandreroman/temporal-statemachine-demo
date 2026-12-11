@@ -92,8 +92,12 @@
                     </div>
                     <div class="field">
                         <label for="activityLatencyMillis">Activity latency (ms)</label>
+                        <!-- Capped by DemoOptions.MAX_ACTIVITY_LATENCY, as the server checks: the latency must stay
+                             well under the activities' start-to-close timeout, or every attempt times out and is
+                             retried forever. -->
                         <input id="activityLatencyMillis" name="activityLatencyMillis" class="input"
-                               type="number" min="0" x-model.number="activityLatencyMillis" required>
+                               type="number" min="0" th:max="${maxActivityLatencyMillis}"
+                               x-model.number="activityLatencyMillis" required>
                     </div>
                 </div>
             </section>

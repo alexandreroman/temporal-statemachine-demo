@@ -5,7 +5,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** JSON endpoint behind the "Create random bookings" button of the booking list. */
+/** JSON endpoint behind the "Create 10 random bookings" button of the booking list. */
 @RestController
 @RequestMapping(path = "/api/bookings", produces = MediaType.APPLICATION_JSON_VALUE)
 class CreationApiController {

@@ -5,8 +5,9 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Frontend settings ({@code booking.frontend.*}). Their values live in {@code application.yaml} only, where demo
- * readers can see and change them.
+ * Frontend settings ({@code booking.frontend.*}). Defaults live in {@code application.yaml}, where demo readers can
+ * see and change them; this record declares none. A profile file may override them, as {@code application-cloud.yaml}
+ * does for the Temporal UI link.
  *
  * @param temporalUiBaseUrl base URL of the Temporal UI, used for the "Open in Temporal UI" links
  * @param stuckAfter        a booking still {@code CONFIRMED} after this long is listed by the "Stuck" filter

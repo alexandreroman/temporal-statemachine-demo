@@ -18,6 +18,9 @@ import io.temporal.demos.statemachine.api.Bookings;
  * non-determinism error and those workflows get stuck. This test catches such a change in CI, before it reaches the
  * workers.
  *
+ * <p>The feedback child outlives its booking, so its histories are replayed too: a non-deterministic change to
+ * FeedbackWorkflowImpl would leave every feedback still waiting for a rating stuck.
+ *
  * <p>Replay is also exactly what a worker does when it picks up a booking another worker started. Three of the
  * histories were recorded while every worker was killed mid-booking and a new worker took over, so they also prove
  * that the workflow resumes deterministically on a different worker than the one that started it.
@@ -36,9 +39,13 @@ class BookingWorkflowReplayTest {
      *   different workers.
      * - happy-path-with-feedback: the happy path once the booking starts its feedback child: the version marker of
      *   Workflow.getVersion("feedback-child"), the child's start, then the booking completes.
+     * - feedback-reminded-then-expired: a feedback child left unrated; the reminder timer fired, RemindToRate ran,
+     *   then the rating deadline expired (EXPIRED).
+     * - feedback-rated: a feedback child rated from the UI with the rate Update before the reminder; the Update
+     *   cancelled the reminder timer (RATED).
      *
-     * The identities in the files are anonymised: worker@demo (the single worker of both happy paths),
-     * worker-1@demo, worker-2@demo, ... stand for the worker processes, frontend@demo for the web app.
+     * The identities in the files are anonymised: worker@demo (the single worker of both happy paths and both
+     * feedbacks), worker-1@demo, worker-2@demo, ... stand for the worker processes, frontend@demo for the web app.
      *
      * When this test fails after an intended workflow change, protect the workflows already running (for example with
      * Workflow.getVersion) rather than just re-recording. The feedback child is such a change: the completed-path
@@ -50,7 +57,8 @@ class BookingWorkflowReplayTest {
      *   temporal workflow show --workflow-id booking-<id> --output json \
      *       > booking-worker/src/test/resources/histories/<name>.json
      *
-     * then replace the `<pid>@<hostname>` identities (also found in the sticky task queue names) as above.
+     * (a feedback child has its own history, under the workflow ID booking-<id>-feedback), then replace the
+     * `<pid>@<hostname>` identities (also found in the sticky task queue names) as above.
      */
     @ParameterizedTest
     @ValueSource(strings = {
@@ -58,7 +66,9 @@ class BookingWorkflowReplayTest {
         "worker-crash-during-cancellation.json",
         "update-while-no-worker.json",
         "deadline-while-no-worker.json",
-        "happy-path-with-feedback.json"
+        "happy-path-with-feedback.json",
+        "feedback-reminded-then-expired.json",
+        "feedback-rated.json"
     })
     void historyReplaysWithCurrentCode(String historyFile) throws Exception {
         try (var env = TestWorkflowEnvironment.newInstance()) {
@@ -66,7 +76,9 @@ class BookingWorkflowReplayTest {
             var workflowOptions = WorkflowImplementationOptions.newBuilder()
                     .setDefaultActivityOptions(BookingActivityOptions.create(Duration.ofSeconds(1)))
                     .build();
-            worker.registerWorkflowImplementationTypes(workflowOptions, BookingWorkflowImpl.class);
+            // The replayer runs the implementation matching the workflow type recorded in the history.
+            worker.registerWorkflowImplementationTypes(
+                    workflowOptions, BookingWorkflowImpl.class, FeedbackWorkflowImpl.class);
 
             WorkflowReplayer.replayWorkflowExecutionFromResource("histories/" + historyFile, worker);
         }

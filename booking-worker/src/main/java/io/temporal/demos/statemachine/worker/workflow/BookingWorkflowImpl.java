@@ -65,7 +65,7 @@ public class BookingWorkflowImpl implements BookingWorkflow {
             "RefundPayment", withSummary("Refund payment (compensation)"),
             "CancelWithSupplier", withSummary("Cancel with supplier (compensation)")));
 
-    // The booking state is held in plain fields. Replay rebuilds them, so there is no table to keep in sync.
+    // The booking state is held in plain fields; replay rebuilds them from the history.
     private final List<Transition> timeline = new ArrayList<>();
     private final List<String> compensations = new ArrayList<>();
     private final List<ReceivedSignal> signals = new ArrayList<>();
@@ -103,8 +103,11 @@ public class BookingWorkflowImpl implements BookingWorkflow {
                 return compensate(saga);
             }
         } catch (ActivityFailure e) {
-            // Only non-retryable failures end up here: Temporal keeps retrying the others until they succeed.
-            failureReason = originalMessage(e);
+            // Only non-retryable failures end up here: Temporal keeps retrying the others until they succeed. A cancel
+            // Update accepted while the activity ran has already given its reason: the booking reports that one.
+            if (status != CANCELLING) {
+                failureReason = originalMessage(e);
+            }
             return compensate(saga);
         }
 
@@ -283,7 +286,11 @@ public class BookingWorkflowImpl implements BookingWorkflow {
         } catch (ChildWorkflowFailure e) {
             // The child could not start, e.g. a workflow with its ID is already running. The ride is done and the
             // feedback is an optional follow-up: the booking still completes, without a feedback workflow.
-            LOGGER.warn("Feedback workflow not started for booking {}", request.bookingId(), e);
+            LOGGER.atWarn()
+                    .setMessage("Feedback workflow not started")
+                    .addKeyValue("bookingId", request.bookingId())
+                    .setCause(e)
+                    .log();
         }
         Workflow.setCurrentDetails(currentDetails());
     }

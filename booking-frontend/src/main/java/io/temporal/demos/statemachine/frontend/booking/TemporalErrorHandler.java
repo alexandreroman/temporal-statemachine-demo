@@ -1,5 +1,6 @@
 package io.temporal.demos.statemachine.frontend.booking;
 
+import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import io.temporal.client.WorkflowNotFoundException;
 import io.temporal.client.WorkflowServiceException;
@@ -27,11 +28,38 @@ class TemporalErrorHandler {
         return problem;
     }
 
-    /** The Temporal server is unreachable or refused the call. */
+    /**
+     * A call to the Temporal server failed: 503 when the server could not be reached in time, 502 when it answered
+     * with an error, e.g. {@code INVALID_ARGUMENT} for a search attribute the namespace does not declare, or
+     * {@code PERMISSION_DENIED}. Only the first one is worth retrying as is.
+     */
     @ExceptionHandler({WorkflowServiceException.class, StatusRuntimeException.class})
-    ProblemDetail temporalUnavailable(RuntimeException exception) {
-        var problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage());
-        problem.setTitle("Temporal service unavailable");
+    ProblemDetail temporalCallFailed(RuntimeException exception) {
+        var grpcError = grpcErrorOf(exception);
+        // The SDK's own message only names the workflow; the gRPC status says what went wrong.
+        var detail = grpcError == null ? exception.getMessage() : grpcError.getMessage();
+
+        if (grpcError != null && isUnreachable(grpcError.getStatus().getCode())) {
+            var problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, detail);
+            problem.setTitle("Temporal service unavailable");
+            return problem;
+        }
+        var problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY, detail);
+        problem.setTitle("Temporal call failed");
         return problem;
+    }
+
+    /** The gRPC error in the cause chain: the SDK wraps it in its own exceptions. */
+    private static StatusRuntimeException grpcErrorOf(Throwable exception) {
+        for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
+            if (cause instanceof StatusRuntimeException grpcError) {
+                return grpcError;
+            }
+        }
+        return null;
+    }
+
+    private static boolean isUnreachable(Status.Code code) {
+        return code == Status.Code.UNAVAILABLE || code == Status.Code.DEADLINE_EXCEEDED;
     }
 }

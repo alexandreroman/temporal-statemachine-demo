@@ -18,7 +18,9 @@ import io.temporal.demos.statemachine.api.Bookings;
 import io.temporal.demos.statemachine.api.DemoOptions;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Starts booking workflows. The frontend is a client only: it asks the Temporal server to start a workflow, which
@@ -34,8 +36,14 @@ class CreationService {
         this.client = client;
     }
 
-    /** Starts a booking from the form and returns its booking ID. */
+    /**
+     * Starts a booking from the form and returns its booking ID.
+     *
+     * @throws ResponseStatusException 400 when the form misses a field the start needs or asks for an activity latency
+     *                                 out of range
+     */
     String start(NewBookingForm form) {
+        validate(form);
         var demo = new DemoOptions(
                 form.supplierRejects(),
                 form.paymentTransientFailures(),
@@ -50,6 +58,29 @@ class CreationService {
                 demo);
         start(request);
         return request.bookingId();
+    }
+
+    /**
+     * Rejects a form the browser would not have sent, since its inputs are {@code required}: the customer name and the
+     * pickup time go into the memo, and the start cannot do without them.
+     */
+    static void validate(NewBookingForm form) {
+        if (form.customerName() == null || form.customerName().isBlank()) {
+            throw badRequest("Customer name is required");
+        }
+        if (form.pickupTime() == null) {
+            throw badRequest("Pickup time is required");
+        }
+        // A guard on a demo parameter, not a business rule: a latency longer than the activities' start-to-close
+        // timeout would make every attempt time out, and the booking retry forever.
+        var maxLatencyMillis = DemoOptions.MAX_ACTIVITY_LATENCY.toMillis();
+        if (form.activityLatencyMillis() < 0 || form.activityLatencyMillis() > maxLatencyMillis) {
+            throw badRequest("Activity latency must be between 0 and " + maxLatencyMillis + " ms");
+        }
+    }
+
+    private static ResponseStatusException badRequest(String reason) {
+        return new ResponseStatusException(HttpStatus.BAD_REQUEST, reason);
     }
 
     /**
@@ -117,7 +148,7 @@ class CreationService {
 
     private void start(BookingRequest request) {
         var options = WorkflowOptions.newBuilder()
-                // One workflow ID per booking: Temporal refuses to start a second execution with the same ID.
+                // One workflow ID per booking: Temporal refuses to start a second running execution with the same ID.
                 .setWorkflowId(Bookings.workflowId(request.bookingId()))
                 .setTaskQueue(Bookings.TASK_QUEUE)
                 // The memo comes back with list results, so the list shows customer and pickup time without

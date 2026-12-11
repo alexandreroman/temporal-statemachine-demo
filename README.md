@@ -40,7 +40,7 @@ random order.
 
 ## Prerequisites
 
-- Docker with Compose v2.24 or later (also usable as Podman's Compose
+- Docker with Compose v2.24.4 or later (also usable as Podman's Compose
   provider) and `make`. That is all the Compose stack needs: the images
   build the apps from the sources. `COMPOSE` overrides the command, e.g.
   `make app-up COMPOSE="podman compose"`.
@@ -96,6 +96,7 @@ separate terminals instead, stop them yourself first:
 | `make dev`                      | Temporal, host worker and frontend        |
 | `make infra-down`               | Same as `make app-down`                   |
 | `make test`                     | Runs the tests; no Temporal server needed |
+| `make check`                    | Runs the tests and packages the jars      |
 | `make build`                    | Builds the worker and frontend jars       |
 
 The dev server keeps its data in memory: removing or restarting its
@@ -216,7 +217,9 @@ reverse order: a saga. It uses the Java SDK's `io.temporal.workflow.Saga`.
 
 Each step registers its compensation only once it has succeeded, so a
 step that failed or never ran is never undone (simplified from `book()` in
-[`BookingWorkflowImpl`](booking-worker/src/main/java/io/temporal/demos/statemachine/worker/workflow/BookingWorkflowImpl.java)):
+[`BookingWorkflowImpl`][booking-workflow-impl]):
+
+[booking-workflow-impl]: booking-worker/src/main/java/io/temporal/demos/statemachine/worker/workflow/BookingWorkflowImpl.java
 
 ```java
 var saga = new Saga(new Saga.Options.Builder().build());

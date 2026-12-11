@@ -17,7 +17,7 @@ class BookingWorkerConfiguration {
      */
     @Bean
     WorkflowImplementationOptionsCustomizer bookingActivityOptionsCustomizer(
-            @Value("${booking.retry.max-interval:5s}") Duration retryMaxInterval) {
+            @Value("${booking.retry.max-interval}") Duration retryMaxInterval) {
         var activityOptions = BookingActivityOptions.create(retryMaxInterval);
         return (builder, worker, workflowImplementationClass, workflowMethod) ->
                 builder.setDefaultActivityOptions(activityOptions);

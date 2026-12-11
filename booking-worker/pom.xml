@@ -12,8 +12,8 @@
 
     <artifactId>booking-worker</artifactId>
     <description>
-        Spring Boot application without web server: runs the Temporal Worker hosting the booking workflow and its
-        activities.
+        Spring Boot application without web server: runs the Temporal Worker hosting the booking workflow, its
+        feedback child workflow, and fake activities with failure injection.
     </description>
 
     <dependencies>

@@ -10,13 +10,14 @@ type: project
 dev server (`temporal` service, `temporalio/temporal` image, `start-dev`
 with the `BookingStatus` search attribute), the `worker` service with 3
 replicas and the `frontend` service. Compose builds the app images from
-the sources (root multi-stage `Dockerfile`, one target per app); no image
-is pushed or pulled from a registry, and CI builds no image.
+the sources (root multi-stage `Dockerfile`, one target per app); no app
+image is pushed to or pulled from a registry, and CI builds no image.
 
 Dev mode (`make dev`, `make worker`, `make frontend`) runs the apps on
 the host with only `temporal` in Compose. `make dev` stops the `worker`
-and `frontend` containers first, keeping Temporal and its bookings: both
-modes bind the same host ports and poll the same task queue.
+and `frontend` containers first, keeping Temporal and its bookings: in
+both modes the frontend binds the same host port and the workers poll the
+same task queue.
 
 In Casper, *Run* is `make app-up` (endpoints published to the info
 panel first) and *Dev* is `make dev`, the same Make targets the docs
@@ -40,6 +41,7 @@ docs to promote the Make targets over raw Compose commands.
 `scripts/casper-setup.sh` and read it back from the generated files,
 never hard-code a second copy. Docs lead with `make app-up` /
 `make app-down` and present dev mode second; raw `docker compose`
-commands appear only where no Make target exists (logs, stopping or
-scaling workers). The dev server stays in-memory; docs say that a
+commands appear only where no Make target exists (logs, listing,
+stopping or scaling workers, running the Temporal CLI in the dev server
+container). The dev server stays in-memory; docs say that a
 container restart wipes every booking.

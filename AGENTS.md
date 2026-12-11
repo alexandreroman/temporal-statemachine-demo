@@ -14,7 +14,7 @@ See [README.md](README.md) for full documentation.
 - Java, Maven multi-module build
 - Spring Boot with `io.temporal:temporal-spring-boot-starter`
 - Thymeleaf + Alpine.js (WebJar) + plain CSS (served locally — no Node/npm)
-- JUnit 5 with Temporal's `TestWorkflowEnvironment`
+- JUnit 6 with Temporal's `TestWorkflowEnvironment`
 - Docker Compose; one multi-stage `Dockerfile` (Java 25 JRE images)
 
 ## Build & run
@@ -31,7 +31,8 @@ make test         # all tests, no Temporal server needed
 
 Docs promote `make app-up` / `make app-down` over raw `docker compose`
 commands; `docker compose` appears only where no target exists (logs,
-stopping or scaling workers).
+listing, stopping or scaling workers, running the Temporal CLI in the dev
+server container).
 
 Dev mode runs the apps on the host, with only Temporal in Compose:
 
@@ -47,8 +48,8 @@ make infra-down   # remove the whole stack (wipes every booking)
 would bind the same host port and poll the same task queue.
 
 In a Casper worktree, `scripts/casper-setup.sh` writes
-`compose.override.yaml` and `config/application.yaml` to remap the
-host ports off `CASPER_PORT` (see `.casper.json`). Casper's *Run* button
+`compose.override.yaml` and `config/application-default.yaml` to remap
+the host ports off `CASPER_PORT` (see `.casper.json`). Casper's *Run* button
 runs `make app-up`, *Dev* runs `make dev`. CI builds no image.
 
 ## Modules

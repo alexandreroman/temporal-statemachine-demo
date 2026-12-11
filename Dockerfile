@@ -58,7 +58,8 @@ ENTRYPOINT ["java", "-XX:AOTCache=app.aot", "-XX:MaxRAMPercentage=75.0", "-XX:+E
             "-jar", "application.jar"]
 
 # ---------------------------------------------------------------------------
-# Worker image: the Temporal Worker hosting the booking workflow.
+# Worker image: the Temporal Worker hosting the booking workflow and its
+# feedback child workflow.
 # ---------------------------------------------------------------------------
 FROM runtime AS worker
 # One COPY per layer, least to most frequently changing.

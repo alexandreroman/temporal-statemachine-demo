@@ -5,19 +5,27 @@ import static io.temporal.demos.statemachine.frontend.booking.create.CreationSer
 import static io.temporal.demos.statemachine.frontend.booking.create.CreationService.Scenario.NO_DRIVER;
 import static io.temporal.demos.statemachine.frontend.booking.create.CreationService.Scenario.SUPPLIER_REJECTS;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatNoException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
 import io.temporal.demos.statemachine.api.BookingRequest;
+import io.temporal.demos.statemachine.api.DemoOptions;
 import io.temporal.demos.statemachine.frontend.booking.create.CreationService.Scenario;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 class CreationServiceTest {
     private static final Instant NOW = Instant.parse("2026-12-09T10:00:00Z");
+    private static final LocalDateTime PICKUP_TIME = LocalDateTime.parse("2026-12-09T10:15:00");
+    private static final long MAX_LATENCY_MILLIS = DemoOptions.MAX_ACTIVITY_LATENCY.toMillis();
 
     /** Draws per scenario: enough to hit the edges of every random range. */
     private static final int DRAWS = 200;
@@ -98,6 +106,45 @@ class CreationServiceTest {
             assertThat(request.demo().supplierRejects()).isFalse();
             assertThat(request.demo().paymentTransientFailures()).isZero();
         }
+    }
+
+    @Test
+    void formAcceptsTheLatencyBounds() {
+        assertThatNoException().isThrownBy(() -> CreationService.validate(form("Bob Durand", PICKUP_TIME, 0)));
+        assertThatNoException().isThrownBy(
+                () -> CreationService.validate(form("Bob Durand", PICKUP_TIME, MAX_LATENCY_MILLIS)));
+    }
+
+    // The memo needs both: without them, the start would fail with a NullPointerException, answered with 500.
+    @Test
+    void formWithoutCustomerNameIsABadRequest() {
+        assertBadRequest(form(null, PICKUP_TIME, 500), "Customer name is required");
+        assertBadRequest(form("  ", PICKUP_TIME, 500), "Customer name is required");
+    }
+
+    @Test
+    void formWithoutPickupTimeIsABadRequest() {
+        assertBadRequest(form("Bob Durand", null, 500), "Pickup time is required");
+    }
+
+    @Test
+    void activityLatencyOutOfRangeIsABadRequest() {
+        var reason = "Activity latency must be between 0 and " + MAX_LATENCY_MILLIS + " ms";
+        assertBadRequest(form("Bob Durand", PICKUP_TIME, -1), reason);
+        assertBadRequest(form("Bob Durand", PICKUP_TIME, MAX_LATENCY_MILLIS + 1), reason);
+    }
+
+    private static NewBookingForm form(String customerName, LocalDateTime pickupTime, long activityLatencyMillis) {
+        return new NewBookingForm(
+                customerName, "Central Station", "Opera House", pickupTime, 60, false, 0, activityLatencyMillis);
+    }
+
+    private static void assertBadRequest(NewBookingForm form, String reason) {
+        assertThatThrownBy(() -> CreationService.validate(form))
+                .isInstanceOfSatisfying(ResponseStatusException.class, e -> {
+                    assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+                    assertThat(e.getReason()).isEqualTo(reason);
+                });
     }
 
     /** Draws from a seeded generator, so a failure replays identically. */

@@ -26,8 +26,8 @@ public final class Bookings {
     }
 
     /**
-     * Derives the workflow ID from the business ID. Temporal guarantees a single running workflow per ID, so a
-     * booking can never be started twice.
+     * Derives the workflow ID from the business ID. Temporal guarantees a single running workflow per ID, so the same
+     * booking can never run twice at once.
      */
     public static String workflowId(String bookingId) {
         return "booking-" + bookingId;

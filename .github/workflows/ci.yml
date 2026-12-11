@@ -1,17 +1,25 @@
 name: CI
 
-# These docs don't affect the build, so a change touching only them doesn't spend a CI run.
+# Docs, license, screenshot and agent memory don't affect the build: a change touching only them spends no CI run.
 on:
   push:
     branches: [main]
     paths-ignore:
       - README.md
       - DEMO.md
+      - AGENTS.md
+      - LICENSE
+      - .claude/**
+      - .github/app.png
   pull_request:
     branches: [main]
     paths-ignore:
       - README.md
       - DEMO.md
+      - AGENTS.md
+      - LICENSE
+      - .claude/**
+      - .github/app.png
 
 permissions:
   contents: read

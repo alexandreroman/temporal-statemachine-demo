@@ -25,8 +25,9 @@ class FeedbackApiController {
     }
 
     /**
-     * Polled by the card: 404 while the booking has no feedback child, 503 while no worker has answered the Query
-     * that finds the child's ID.
+     * Polled by the card: 404 for an unknown booking or while it has no feedback child, 503 while no worker has
+     * answered the Query that finds the child's ID or the Temporal server is unreachable, 502 when that Query failed
+     * in the workflow or the server refused a call.
      */
     @GetMapping
     FeedbackDetail feedback(@PathVariable String bookingId) {
@@ -35,7 +36,8 @@ class FeedbackApiController {
 
     /**
      * Sends a rating as the {@code rate} Update: 200 when the feedback workflow accepts it, 409 when it refuses it
-     * (its validator, or the server once the workflow has closed), 404 while the booking has no feedback child.
+     * (its validator, or the server once the workflow has closed). Finding the child fails like in
+     * {@link #feedback(String)}: 404, 503 or 502.
      */
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<RatingResult> rate(@PathVariable String bookingId, @RequestBody RatingRequest input) {

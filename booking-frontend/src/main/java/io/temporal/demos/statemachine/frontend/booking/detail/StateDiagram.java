@@ -94,7 +94,7 @@ record StateDiagram(int width, int height, int nodeWidth, int nodeHeight, List<N
 
     /** Lays out the state machine of {@code view}, or returns {@code null} when there is nothing to draw. */
     static StateDiagram of(BookingView view) {
-        if (view == null || view.stateMachine() == null || view.stateMachine().isEmpty()) {
+        if (view == null || view.stateMachine().isEmpty()) {
             return null;
         }
         var transitions = view.stateMachine();

@@ -18,4 +18,4 @@
 - [Specs and plans stay out of Git](references/feedback_untracked_specs.md) — .superlite/, specs and plans are never committed
 - [Demo runs in Docker Compose](references/project_temporal_compose.md) — Temporal + 3 workers + UI under Compose; make dev on host; Casper Run/Dev
 - [Frontend packaged by feature](references/project_frontend_by_feature.md) — create/list/detail/action/feedback packages, not layers
-- [UI style: navy and blue palette](references/project_ui_style.md) — palette, Durable State Machines title, Temporal logo only
+- [UI style: navy and blue palette, powered by Temporal](references/project_ui_style.md) — palette, Durable State Machines title, Temporal logo

@@ -23,8 +23,9 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  *                           {@code DRIVER_ASSIGNED}
  * @param signals            every Signal received, applied or ignored, oldest first
  * @param feedbackWorkflowId ID of the {@link FeedbackWorkflow} child started once the ride completed, {@code null}
- *                           until its start is recorded and for a cancelled booking. Read it from here rather than
- *                           rebuild it: bookings completed before the feedback child existed have none
+ *                           until its start is recorded, for a cancelled booking, and when the child could not start.
+ *                           Read it from here rather than rebuild it: bookings completed before the feedback child
+ *                           existed have none
  */
 @JsonInclude(JsonInclude.Include.NON_DEFAULT)
 @JsonIgnoreProperties(ignoreUnknown = true)

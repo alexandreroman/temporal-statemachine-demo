@@ -6,7 +6,9 @@ type: project
 
 # Founding decisions
 
-- Name: `temporal-state-machine-demo`. License: Apache-2.0.
+- Name: `temporal-state-machine-demo` (Maven artifactId); the GitHub
+  repository is `alexandreroman/temporal-statemachine-demo`.
+  License: Apache-2.0.
 - The name describes what the project demonstrates: a state machine built
   with Temporal. Taxi booking is its use case, so "booking" in module and
   class names (`booking-api`, `BookingWorkflow`, ...) is the domain noun.
@@ -18,9 +20,11 @@ type: project
   Approved extras: `spring-boot-devtools`, `webjars-locator-lite`.
 - UI: the simplest implementation possible — Thymeleaf, Alpine.js via
   WebJars, and one hand-written stylesheet (plain CSS, no CSS framework).
-  No htmx. No database, no authentication, no
-  Node/npm toolchain.
-- Temporal is the only company or brand named in committed files.
+  No database, no authentication, no Node/npm toolchain.
+- Temporal is the only company or brand in the UI and in the use case
+  (no taxi operator, payment provider or other vendor). Tooling (Docker,
+  GitHub, Casper, ...) is named only where needed to build or run the
+  project.
 
 **Why:** Java / Spring Boot is the most common stack among the developers
 the demo addresses; the demo must run offline, so frontend assets are

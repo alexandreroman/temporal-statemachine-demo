@@ -81,7 +81,9 @@
 
         <!-- All four Update buttons stay enabled on purpose: the workflow decides, not the page. The ones listed in
              the view's availableActions are highlighted; any other one is rejected by the workflow's Update
-             validator. -->
+             validator, which the endpoint answers with 409. A closed booking accepts no Update: the Temporal server
+             refuses it before any workflow code runs (404). An unreachable Temporal server answers 503, one that
+             refuses the call 502. -->
         <section class="control-box" aria-labelledby="actions-title">
             <h2 id="actions-title">Actions</h2>
             <div class="actions" role="group" aria-labelledby="updates-label">
@@ -238,8 +240,8 @@
              transition, so a change to the table in the workflow shows up here without touching the frontend. -->
         <section class="card" x-show="detail?.stateDiagram" x-cloak>
             <h2>State machine</h2>
-            <!-- The diagram scales to the card from 760 px up; on phones it keeps a fixed 960 px width and scrolls
-                 sideways: shrunk to fit, its labels would be too small to read. -->
+            <!-- The diagram fills the card down to 960 px wide; a narrower card scrolls it sideways: shrunk to fit,
+                 its labels would be too small to read. -->
             <div class="diagram-scroll">
                 <!-- x-for cannot run inside <svg> (its <template> becomes an SVG element with no content), so
                      stateDiagramSvg() builds the markup and renderStateDiagram() writes it. HTML lowercases attribute
@@ -497,16 +499,6 @@
         return `<text class="sm-label" x="${x}" y="${y}">${escapeXml(edge.action ?? '')}</text>`;
     }
 
-    // Error answers are usually a JSON problem detail, but a proxy or the servlet container may send something else.
-    async function problemDetail(response) {
-        try {
-            const body = await response.json();
-            return body.detail ?? response.statusText;
-        } catch {
-            return response.statusText;
-        }
-    }
-
     function bookingDetail() {
         // Last markup written into the diagram; outside the returned object so Alpine does not make it reactive.
         let renderedDiagram = '';
@@ -571,14 +563,18 @@
             },
 
             // Polls every second with a chained setTimeout rather than setInterval: the next poll starts only once
-            // this one has answered, so slow answers (a Query waiting for a worker) never pile up.
+            // this one has answered, so slow answers (a Query waiting for a worker) never pile up. A closed workflow
+            // never changes again, and each Query on it makes a worker replay its whole history, so the poll stops
+            // once it has read a closed booking's view; without that view (no worker answered the Query), it tries
+            // again every 5 s. Same rule as refreshFeedback, whose own poll goes on.
             async refresh() {
+                let nextPollMillis = 1000;
                 try {
                     const response = await fetch('/api/bookings/' + encodeURIComponent(this.bookingId));
-                    const body = await response.json();
                     if (!response.ok) {
-                        throw new Error(body.detail ?? response.statusText);
+                        throw new Error(await problemDetail(response));
                     }
+                    const body = await response.json();
                     // Set before the new answer is applied, so the bar's transition sees it in the same update.
                     if (this.detail) {
                         this.countdownAnimated = true;
@@ -596,11 +592,24 @@
                             this.timelineLive = true;
                         });
                     }
+                    if (this.bookingClosed && body.view) {
+                        nextPollMillis = null;
+                    } else if (this.bookingClosed) {
+                        nextPollMillis = 5000;
+                    }
                 } catch (e) {
                     this.error = 'Cannot load the booking: ' + e.message;
-                } finally {
-                    setTimeout(() => this.refresh(), 1000);
                 }
+                if (nextPollMillis !== null) {
+                    setTimeout(() => this.refresh(), nextPollMillis);
+                }
+            },
+
+            // Any status but Running: Completed, Failed, or Terminated from the Temporal UI. A missing status (no
+            // answer yet) is not a closed booking.
+            get bookingClosed() {
+                const status = this.detail?.executionStatus;
+                return Boolean(status) && status !== 'Running';
             },
 
             // The deadline and the moment the timer started (the transition to CONFIRMED) both come from the Query,
@@ -768,13 +777,17 @@
                     const response = await fetch(
                         '/api/bookings/' + encodeURIComponent(this.bookingId) + '/' + action,
                         {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(input)});
-                    const result = await response.json();
-                    if (result.ok) {
+                    // Only 200 (accepted) and 409 (rejected by the validator) carry the workflow's answer. Every other
+                    // failure is a problem detail: 404 for an unknown or closed booking, 503 when Temporal is
+                    // unreachable, 502 when the Temporal server refused the call.
+                    if (response.ok) {
+                        const result = await response.json();
                         this.toast('success', label + ': ' + result.message);
                     } else if (response.status === 409) {
+                        const result = await response.json();
                         this.toast('error', 'Rejected by the workflow: ' + result.message);
                     } else {
-                        this.toast('error', label + ' failed: ' + (result.detail ?? response.statusText));
+                        this.toast('error', label + ' failed: ' + await problemDetail(response));
                     }
                 } catch (e) {
                     this.toast('error', label + ' failed: ' + e.message);
@@ -880,7 +893,7 @@
                 if (view.state !== 'WAITING') {
                     return 'Not needed';
                 }
-                const due = 'Due at ' + this.formatTime(view.remindAt);
+                const due = 'Due at ' + formatTime(view.remindAt);
                 const remainingMillis = Date.parse(view.remindAt) - this.now;
                 if (remainingMillis <= 0) {
                     return due;
@@ -925,14 +938,9 @@
                 if (!eta) {
                     return '';
                 }
-                return ' · ' + (eta.minutes ?? 0) + ' min away (reported ' + this.formatTime(eta.reportedAt) + ')';
+                return ' · ' + (eta.minutes ?? 0) + ' min away (reported ' + formatTime(eta.reportedAt) + ')';
             },
 
-            // Presentation only: the view keeps the state machine's transitions (which the state diagram reads) apart
-            // from the received Signals, and the page merges them for reading. Each Signal goes after the number of
-            // transitions the workflow had recorded when it handled it. Sorting by time would not do: everything
-            // handled in one workflow task gets the same workflow time, so a tie could not say which came first.
-            // Signals placed at the same position keep the order they were received in.
             // Called once per new <li>: true when the timeline is live and the entry's key was never drawn before.
             isNewTimelineEntry(key) {
                 const isNew = this.timelineLive && !renderedTimelineKeys.has(key);
@@ -940,6 +948,11 @@
                 return isNew;
             },
 
+            // Presentation only: the view keeps the state machine's transitions (which the state diagram reads) apart
+            // from the received Signals, and the page merges them for reading. Each Signal goes after the number of
+            // transitions the workflow had recorded when it handled it. Sorting by time would not do: everything
+            // handled in one workflow task gets the same workflow time, so a tie could not say which came first.
+            // Signals placed at the same position keep the order they were received in.
             timelineEntries() {
                 const transitions = this.view?.timeline ?? [];
                 const signals = (this.view?.signals ?? []).map((signal, index) => ({
@@ -981,10 +994,6 @@
                 setTimeout(() => {
                     this.toasts = this.toasts.filter(other => other.id !== toast.id);
                 }, 200);
-            },
-
-            formatTime(iso) {
-                return iso ? new Date(iso).toLocaleTimeString() : '—';
             },
         };
     }

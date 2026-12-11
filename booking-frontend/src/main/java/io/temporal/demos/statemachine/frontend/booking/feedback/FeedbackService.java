@@ -8,6 +8,7 @@ import io.temporal.client.WorkflowClient;
 import io.temporal.client.WorkflowException;
 import io.temporal.client.WorkflowFailedException;
 import io.temporal.client.WorkflowNotFoundException;
+import io.temporal.client.WorkflowServiceException;
 import io.temporal.client.WorkflowUpdateException;
 import io.temporal.demos.statemachine.api.BookingWorkflow;
 import io.temporal.demos.statemachine.api.Bookings;
@@ -127,7 +128,18 @@ class FeedbackService {
             // Unknown booking: the JSON error handler answers 404.
             throw e;
         } catch (WorkflowException e) {
-            throw lookupFailed(bookingId, e);
+            // Checked first and on any subtype, as the detail page does: the SDK does not promise which one carries
+            // the server's "no poller" refusal.
+            if (BoundedQueries.isWorkerUnavailable(e)) {
+                throw lookupFailed(bookingId, HttpStatus.SERVICE_UNAVAILABLE, e);
+            }
+            if (e instanceof WorkflowServiceException) {
+                // The server refused the call or could not be reached: the JSON error handler answers, as for any
+                // other Temporal call.
+                throw e;
+            }
+            // The Query reached the workflow, but its view() handler failed.
+            throw lookupFailed(bookingId, HttpStatus.BAD_GATEWAY, e);
         }
 
         if (feedbackWorkflowId != null) {
@@ -137,13 +149,11 @@ class FeedbackService {
     }
 
     /**
-     * Problem detail for a booking Query that failed: 503 when no worker answered it, with the wording of the detail
-     * page, 502 when the workflow could not answer it.
+     * Problem detail for a booking Query that failed, with the wording of the detail page: 503 when no worker answered
+     * it, 502 when the workflow could not answer it.
      */
-    private static ErrorResponseException lookupFailed(String bookingId, WorkflowException exception) {
-        var status = BoundedQueries.isWorkerUnavailable(exception)
-                ? HttpStatus.SERVICE_UNAVAILABLE
-                : HttpStatus.BAD_GATEWAY;
+    private static ErrorResponseException lookupFailed(
+            String bookingId, HttpStatus status, WorkflowException exception) {
         var problem = ProblemDetail.forStatusAndDetail(status, BoundedQueries.failureMessage(exception));
         problem.setTitle("Cannot find the feedback workflow of booking " + bookingId);
         return new ErrorResponseException(status, problem, exception);

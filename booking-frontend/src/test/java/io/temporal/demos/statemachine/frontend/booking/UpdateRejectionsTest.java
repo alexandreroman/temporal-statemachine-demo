@@ -14,11 +14,12 @@ class UpdateRejectionsTest {
     @Test
     void messageIsTheValidatorMessage() {
         var validatorFailure = ApplicationFailure.newFailure(
-                "Cannot pick up: booking is CONFIRMED, expected DRIVER_ASSIGNED", "java.lang.IllegalStateException");
+                "Cannot pick up: booking is CONFIRMED. Allowed now: ASSIGN_DRIVER, CANCEL.",
+                "java.lang.IllegalStateException");
         var exception = new WorkflowUpdateException(EXECUTION, "update-1", "pickUp", validatorFailure);
 
         assertThat(UpdateRejections.messageOf(exception))
-                .isEqualTo("Cannot pick up: booking is CONFIRMED, expected DRIVER_ASSIGNED");
+                .isEqualTo("Cannot pick up: booking is CONFIRMED. Allowed now: ASSIGN_DRIVER, CANCEL.");
     }
 
     @Test
