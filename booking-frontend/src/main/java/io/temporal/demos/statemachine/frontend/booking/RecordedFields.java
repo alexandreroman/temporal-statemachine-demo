@@ -9,7 +9,8 @@ import io.temporal.demos.statemachine.api.Bookings;
 /**
  * Decodes what the Temporal server keeps about a booking outside its history: the {@code BookingStatus} search
  * attribute and the memo. Shared by the booking list (visibility) and the detail page ({@code describe()}), which both
- * hand out a {@link WorkflowExecutionMetadata}. Each method returns {@code null} when the server has no such value.
+ * hand out a {@link WorkflowExecutionMetadata}. Each method returns {@code null} when the server has no such value,
+ * which the pages show as "—".
  */
 public final class RecordedFields {
     private RecordedFields() {
@@ -17,11 +18,21 @@ public final class RecordedFields {
 
     /**
      * Last status the workflow recorded. The workflow upserts this search attribute on every transition, so it is
-     * missing only before the workflow's first task has run.
+     * missing only before the workflow's first task has run. Also {@code null} for a status this frontend does not
+     * know.
      */
     public static BookingStatus bookingStatus(WorkflowExecutionMetadata execution) {
         var status = execution.getTypedSearchAttributes().get(Bookings.BOOKING_STATUS);
-        return status == null ? null : BookingStatus.valueOf(status);
+        if (status == null) {
+            return null;
+        }
+        try {
+            return BookingStatus.valueOf(status);
+        } catch (IllegalArgumentException e) {
+            // Version skew: a newer worker may record a status added after this frontend was built. One booking
+            // shown without its status beats a list that fails as a whole.
+            return null;
+        }
     }
 
     /** Customer name from the memo the frontend attaches when it starts the booking. */

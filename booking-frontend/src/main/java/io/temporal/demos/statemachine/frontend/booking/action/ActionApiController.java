@@ -20,7 +20,11 @@ class ActionApiController {
         this.actionService = actionService;
     }
 
-    /** Sends an action as an Update: 200 when the workflow accepts it, 409 when its validator rejects it. */
+    /**
+     * Sends an action as an Update: 200 when the workflow accepts it, 409 when its validator rejects it, 404 when the
+     * booking is not found, or already closed: the server refuses an Update on a closed workflow before any validator
+     * runs. A failed call to the Temporal server answers 503 when it is unreachable, 502 when it refused the call.
+     */
     @PostMapping(path = "/{bookingId}/{action}", consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<ActionResult> update(
             @PathVariable String bookingId,
@@ -33,7 +37,8 @@ class ActionApiController {
 
     /**
      * Sends the driver's ETA as a Signal: 202 with an empty body once the Temporal server has recorded it. There is no
-     * booking status to return, since a Signal gets no answer; the page sees the outcome through the Query.
+     * booking status to return, since a Signal gets no answer; the page sees the outcome through the Query. 404 when
+     * the booking is not found, or already closed.
      */
     @PostMapping(path = "/{bookingId}/signals/driverEta", consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<Void> driverEta(@PathVariable String bookingId, @RequestBody DriverEtaRequest input) {

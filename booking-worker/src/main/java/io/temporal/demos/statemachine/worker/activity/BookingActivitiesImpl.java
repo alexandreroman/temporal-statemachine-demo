@@ -1,5 +1,7 @@
 package io.temporal.demos.statemachine.worker.activity;
 
+import java.time.Duration;
+
 import io.temporal.activity.Activity;
 import io.temporal.failure.ApplicationFailure;
 import io.temporal.spring.boot.ActivityImpl;
@@ -9,11 +11,12 @@ import org.springframework.stereotype.Component;
 
 import io.temporal.demos.statemachine.api.BookingRequest;
 import io.temporal.demos.statemachine.api.Bookings;
+import io.temporal.demos.statemachine.api.DemoOptions;
 
 /**
  * Fake supplier, payment gateway and notification service. Failures are injected from the request's
- * {@link io.temporal.demos.statemachine.api.DemoOptions}, so each booking of the demo can play a different
- * scenario. Unlike workflow code, activities are free to sleep, log and call external systems.
+ * {@link DemoOptions}, so each booking of the demo can play a different scenario. Unlike workflow code, activities are
+ * free to sleep, log and call external systems.
  */
 @Component
 @ActivityImpl(taskQueues = Bookings.TASK_QUEUE)
@@ -91,10 +94,20 @@ class BookingActivitiesImpl implements BookingActivities {
 
     private static void simulateLatency(BookingRequest request) {
         try {
-            Thread.sleep(request.demo().activityLatency());
+            Thread.sleep(cappedLatency(request.demo()));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw Activity.wrap(e);
         }
+    }
+
+    // The UI never asks for more than the maximum, but any Temporal client (the CLI, say) can start a booking: past
+    // the activities' start-to-close timeout, every attempt would time out and be retried forever.
+    static Duration cappedLatency(DemoOptions demo) {
+        var latency = demo.activityLatency();
+        if (latency.compareTo(DemoOptions.MAX_ACTIVITY_LATENCY) > 0) {
+            return DemoOptions.MAX_ACTIVITY_LATENCY;
+        }
+        return latency;
     }
 }

@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
  * activity execution, like a servlet filter around a request. It is the one place that sees every activity, so the
  * activity code stays focused on its side effect. Several workers poll the same task queue, and the server hands each
  * attempt to whichever worker polls first: any attempt, including a retry after a worker died, can land on any of
- * them. These lines tell which terminal ran it, matching the identity the Temporal UI shows on
+ * them. These lines tell which worker (container or terminal) ran it, matching the identity the Temporal UI shows on
  * {@code ActivityTaskStarted}.
  *
  * <p>The starter registers every {@code WorkerInterceptor} bean on the workers it creates, so {@code @Component} is

@@ -14,7 +14,8 @@ spring:
     # The frontend is a Temporal client only: workflows and activities run in booking-worker.
     start-workers: false
 
-# The only place these settings are defined: FrontendProperties declares no defaults of its own.
+# Defaults live here: FrontendProperties declares none of its own. Profiles may override them (see
+# application-cloud.yaml).
 booking:
   frontend:
     temporal-ui-base-url: http://localhost:8233

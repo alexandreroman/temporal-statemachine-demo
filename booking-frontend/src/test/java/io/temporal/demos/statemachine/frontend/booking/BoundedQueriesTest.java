@@ -14,11 +14,38 @@ class BoundedQueriesTest {
 
     @Test
     void anExpiredDeadlineMeansNoWorker() {
-        var exception = new WorkflowServiceException(
-                EXECUTION, "BookingWorkflow", Status.DEADLINE_EXCEEDED.asRuntimeException());
+        var exception = serviceException(Status.DEADLINE_EXCEEDED);
 
         assertThat(BoundedQueries.isWorkerUnavailable(exception)).isTrue();
         assertThat(BoundedQueries.failureMessage(exception)).isEqualTo(BoundedQueries.WORKER_UNAVAILABLE);
+    }
+
+    // Once the server has noticed that nobody polls the task queue, it refuses the Query at once.
+    @Test
+    void noPollerSeenMeansNoWorker() {
+        var exception = serviceException(Status.FAILED_PRECONDITION.withDescription(
+                "No poller seen for task queue recently, worker may be down."));
+
+        assertThat(BoundedQueries.isWorkerUnavailable(exception)).isTrue();
+        assertThat(BoundedQueries.failureMessage(exception)).isEqualTo(BoundedQueries.WORKER_UNAVAILABLE);
+    }
+
+    // Same gRPC code, but a worker is there: it fails the workflow task, after a non-determinism error for instance.
+    @Test
+    void aFailingWorkflowTaskIsNotAMissingWorker() {
+        var exception = serviceException(Status.FAILED_PRECONDITION.withDescription(
+                "Cannot query workflow due to Workflow Task in failed state."));
+
+        assertThat(BoundedQueries.isWorkerUnavailable(exception)).isFalse();
+        assertThat(BoundedQueries.failureMessage(exception))
+                .isEqualTo("Query failed: Cannot query workflow due to Workflow Task in failed state.");
+    }
+
+    @Test
+    void aServerRefusalWithoutDescriptionNamesItsCode() {
+        var exception = serviceException(Status.PERMISSION_DENIED);
+
+        assertThat(BoundedQueries.failureMessage(exception)).isEqualTo("Query failed: PERMISSION_DENIED");
     }
 
     @Test
@@ -28,5 +55,9 @@ class BoundedQueriesTest {
 
         assertThat(BoundedQueries.isWorkerUnavailable(exception)).isFalse();
         assertThat(BoundedQueries.failureMessage(exception)).startsWith("Query failed: ");
+    }
+
+    private static WorkflowServiceException serviceException(Status status) {
+        return new WorkflowServiceException(EXECUTION, "BookingWorkflow", status.asRuntimeException());
     }
 }

@@ -163,7 +163,6 @@ class StateDiagramTest {
     @Test
     void nothingToDrawWithoutAStateMachine() {
         assertThat(StateDiagram.of(null)).isNull();
-        assertThat(StateDiagram.of(withStateMachine(CONFIRMED, null))).isNull();
         assertThat(StateDiagram.of(withStateMachine(CONFIRMED, List.of()))).isNull();
     }
 

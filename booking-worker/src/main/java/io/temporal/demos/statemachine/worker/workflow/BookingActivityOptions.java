@@ -31,7 +31,8 @@ public final class BookingActivityOptions {
                 .setMaximumInterval(maxRetryInterval)
                 .build();
         return ActivityOptions.newBuilder()
-                // Detects a worker that crashed in the middle of an activity: the attempt is retried elsewhere.
+                // Detects a worker that crashed in the middle of an activity: the attempt is retried elsewhere. Every
+                // attempt must fit in it, hence the cap on the simulated latency (DemoOptions.MAX_ACTIVITY_LATENCY).
                 .setStartToCloseTimeout(START_TO_CLOSE_TIMEOUT)
                 .setRetryOptions(retryOptions)
                 .build();

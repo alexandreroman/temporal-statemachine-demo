@@ -4,6 +4,6 @@ package io.temporal.demos.statemachine.frontend.booking.list;
 enum ListFilter {
     ALL,
     RUNNING,
-    /** Confirmed for a while, still waiting for a driver. */
+    /** Still {@code CONFIRMED}, started more than {@code stuck-after} ago: waiting for a driver. */
     STUCK
 }

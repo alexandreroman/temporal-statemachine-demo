@@ -753,7 +753,7 @@ stroke-linejoin='round'/%3E%3C/svg%3E");
     gap: 0.75rem;
 }
 
-/* "Updates" or "Signal" before each group of buttons. A fixed width lines the first buttons of both groups up; on
+/* "Updates" or "Signals" before each group of buttons. A fixed width lines the first buttons of both groups up; on
    phones each button takes a full line, so the label ends up alone on the first one. */
 .action-kind {
     flex: none;
@@ -1099,7 +1099,7 @@ textarea.input {
 }
 
 .badge-CANCELLING {
-    --status-color: #b45309;
+    --status-color: var(--warning);
 }
 
 .badge-CANCELLED {
@@ -1125,14 +1125,13 @@ textarea.input {
     overflow-x: auto;
 }
 
-/* From 760 px up the drawing scales to the card, so the whole diagram is visible. On phones it keeps a fixed
-   960 px width (see the responsive block) and scrolls inside its card: scaled down to fit, its labels would be too
-   small to read. Either way the width is definite, never width + min-width: the browser derives the height from the
-   viewBox ratio and the width, and with min-width it used the narrower 100% width, shrinking the drawing into a
-   thin strip. */
+/* The drawing fills the card, but never gets narrower than 960 px: scaled down further, its labels would be too
+   small to read, on a phone as on a 1024 px projector. A narrower card scrolls it sideways (.diagram-scroll). The
+   width is a single definite value, never width + min-width: the browser derives the height from the viewBox ratio
+   and the width, and with min-width it used the narrower 100% width, shrinking the drawing into a thin strip. */
 .state-diagram {
     display: block;
-    width: 100%;
+    width: max(100%, 960px);
     height: auto;
 }
 
@@ -1432,10 +1431,6 @@ textarea.input {
 }
 
 @media (width < 760px) {
-    .state-diagram {
-        width: 960px;
-    }
-
     .container {
         padding-inline: 1rem;
     }

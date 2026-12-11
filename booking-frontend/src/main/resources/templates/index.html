@@ -67,9 +67,10 @@
                     <tbody>
                     <!-- The key keeps each row's <tr> across the polls, so only a booking that just showed up is a new
                          element. The entry class is dropped once played: a row Alpine moves is re-inserted, which would
-                         replay it. -->
+                         replay it. A click that starts on the booking link is left to the link: opening the row as
+                         well would make a Ctrl/Cmd-click open a new tab and navigate this one. -->
                     <template x-for="booking in bookings" :key="booking.bookingId">
-                        <tr class="clickable" @click="open(booking)"
+                        <tr class="clickable" @click="$event.target.closest('a') || open(booking)"
                             x-init="if (rowsLive) $el.classList.add('row-new')"
                             @animationend.self="$el.classList.remove('row-new')">
                             <td data-label="Booking">
@@ -129,12 +130,19 @@
                 const statuses = this.$el.dataset.statuses.split(',');
                 // `value` is the <option>'s unique key; `filter` and `status` are what the API is asked for.
                 const all = {label: 'All', value: 'ALL', filter: 'ALL'};
+                // Stuck has its own group: it is no execution status but a CONFIRMED booking started long ago, still
+                // waiting for a driver.
                 this.groups = [
                     {
                         label: 'Execution',
                         options: [
                             all,
                             {label: 'Running', value: 'RUNNING', filter: 'RUNNING'},
+                        ],
+                    },
+                    {
+                        label: 'Needs attention',
+                        options: [
                             {label: 'Stuck', value: 'STUCK', filter: 'STUCK'},
                         ],
                     },
@@ -172,10 +180,10 @@
                 const url = this.url();
                 try {
                     const response = await fetch(url);
-                    const body = await response.json();
                     if (!response.ok) {
-                        throw new Error(body.detail ?? response.statusText);
+                        throw new Error(await problemDetail(response));
                     }
+                    const body = await response.json();
                     // Ignore an answer, or a failure below, for a filter that was changed while the request was in
                     // flight.
                     if (url === this.url()) {
@@ -213,8 +221,7 @@
                 try {
                     const response = await fetch('/api/bookings/random', {method: 'POST'});
                     if (!response.ok) {
-                        const body = await response.json();
-                        throw new Error(body.detail ?? response.statusText);
+                        throw new Error(await problemDetail(response));
                     }
                     this.createError = null;
                     this.load();
@@ -242,10 +249,6 @@
 
             open(booking) {
                 window.location.href = this.detailUrl(booking);
-            },
-
-            formatTime(iso) {
-                return iso ? new Date(iso).toLocaleTimeString() : '—';
             },
         };
     }

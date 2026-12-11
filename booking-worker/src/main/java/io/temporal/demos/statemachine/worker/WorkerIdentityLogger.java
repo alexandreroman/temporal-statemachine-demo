@@ -10,7 +10,8 @@ import org.springframework.stereotype.Component;
 import io.temporal.demos.statemachine.api.Bookings;
 
 /**
- * Prints the identity this worker gives Temporal, so each terminal can be matched with the Temporal UI.
+ * Prints the identity this worker gives Temporal, so each worker (container or terminal) can be matched with the
+ * Temporal UI.
  *
  * <p>When several workers poll the same task queue, the server hands each task to whichever worker polls first and
  * records that worker's identity ({@code pid@hostname} by default) on the history events it completes, such as

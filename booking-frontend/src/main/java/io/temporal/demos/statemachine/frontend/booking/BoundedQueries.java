@@ -1,6 +1,7 @@
 package io.temporal.demos.statemachine.frontend.booking;
 
 import java.time.Duration;
+import java.util.Locale;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -56,11 +57,16 @@ public class BoundedQueries {
     /** Whether a Query failed for lack of a worker, rather than for another reason. */
     public static boolean isWorkerUnavailable(WorkflowException exception) {
         // A missing worker shows up either as the query deadline expiring or, once the server has noticed that
-        // nobody polls the task queue, as an immediate FAILED_PRECONDITION.
+        // nobody polls the task queue, as an immediate FAILED_PRECONDITION saying that no poller was seen. The server
+        // also answers FAILED_PRECONDITION when the workflow task is failing, after a non-determinism error for
+        // instance: a worker is there but cannot run the workflow, so only the poller message means "no worker".
         for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
             if (cause instanceof StatusRuntimeException grpcError) {
-                var code = grpcError.getStatus().getCode();
-                if (code == Status.Code.DEADLINE_EXCEEDED || code == Status.Code.FAILED_PRECONDITION) {
+                var status = grpcError.getStatus();
+                if (status.getCode() == Status.Code.DEADLINE_EXCEEDED) {
+                    return true;
+                }
+                if (status.getCode() == Status.Code.FAILED_PRECONDITION && mentionsPoller(status.getDescription())) {
                     return true;
                 }
             }
@@ -68,11 +74,33 @@ public class BoundedQueries {
         return false;
     }
 
+    private static boolean mentionsPoller(String description) {
+        return description != null && description.toLowerCase(Locale.ROOT).contains("poller");
+    }
+
     /** Text a page shows in place of a failed Query's answer. */
     public static String failureMessage(WorkflowException exception) {
         if (isWorkerUnavailable(exception)) {
             return WORKER_UNAVAILABLE;
         }
-        return "Query failed: " + exception.getMessage();
+        return "Query failed: " + reasonOf(exception);
+    }
+
+    /**
+     * Why the call failed. The SDK's own message only names the workflow; the server's reason, when there is one, is
+     * the description of the gRPC status in the cause chain, or else its code, which still says more than the SDK's
+     * message.
+     */
+    private static String reasonOf(WorkflowException exception) {
+        for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
+            if (cause instanceof StatusRuntimeException grpcError) {
+                var status = grpcError.getStatus();
+                if (status.getDescription() != null) {
+                    return status.getDescription();
+                }
+                return status.getCode().toString();
+            }
+        }
+        return exception.getMessage();
     }
 }

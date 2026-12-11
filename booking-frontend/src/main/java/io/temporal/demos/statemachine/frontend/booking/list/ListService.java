@@ -34,6 +34,8 @@ class ListService {
         var query = visibilityQuery(filter, status, Instant.now(), properties.stuckAfter());
         // Visibility is served by the Temporal server alone, so the list works even when no worker runs. It is
         // eventually consistent, though: a booking may show its previous status for a moment after a transition.
+        // A visibility query has no ORDER BY on the dev server's SQL visibility, so limit() keeps the first rows in
+        // the server's own order, and only those are sorted by start time.
         var bookings = client.listExecutions(query)
                 .limit(properties.listLimit())
                 .map(ListService::toSummary)

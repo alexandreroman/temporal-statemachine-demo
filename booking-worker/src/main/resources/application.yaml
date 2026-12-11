@@ -20,7 +20,8 @@ booking:
 
 logging:
   level:
-    # BookingActivitiesImpl already logs each failed attempt and the UI shows attempts: skip the SDK's stack traces.
+    # ActivityLoggingInterceptor already logs each failed attempt and the UI shows attempts: skip the SDK's stack
+    # traces.
     io.temporal.internal.activity: ERROR
   pattern:
     # Short layout for a projected terminal; %kvp prints the structured key-values logged by the activities.

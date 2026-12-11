@@ -101,14 +101,17 @@ public class FeedbackWorkflowImpl implements FeedbackWorkflow {
 
     @Override
     public FeedbackView rate(int stars, String comment) {
-        // An Update that arrives with the very first workflow task is handled before the main method has run: wait
-        // until collect() has recorded the request, so the view and the details below are complete.
-        Workflow.await(() -> request != null);
+        // Record the rating before any wait. Several Updates can arrive in the same workflow task, and each validator
+        // runs once the previous handler has blocked: a handler that waited before setting RATED would let a second
+        // rating pass the validator too.
         this.stars = stars;
         // NON_DEFAULT leaves an empty comment out of the payload: store "no comment" as null from the start.
         this.comment = (comment == null || comment.isBlank()) ? null : comment.strip();
         ratedAt = Instant.ofEpochMilli(Workflow.currentTimeMillis());
         state = RATED;
+        // An Update that arrives with the very first workflow task is handled before the main method has run: wait
+        // until collect() has recorded the request, so the view and the details below are complete.
+        Workflow.await(() -> request != null);
         Workflow.setCurrentDetails(currentDetails());
         return view();
     }

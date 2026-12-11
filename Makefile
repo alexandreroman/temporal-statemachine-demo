@@ -27,7 +27,8 @@ COMPOSE ?= docker compose
 # Spring profiles for the worker and the frontend (e.g. `make worker PROFILES=cloud`).
 PROFILES ?=
 # Both apps run from the repository root, so a Casper worktree's generated
-# config/application.yaml (remapped ports) overrides their classpath config.
+# config/application-default.yaml (remapped ports) overrides their classpath
+# config when no profile is active.
 RUN_ARGS := -Dspring-boot.run.workingDirectory=$(CURDIR) $(if $(PROFILES),-Dspring-boot.run.profiles=$(PROFILES))
 
 ##@ Infra
@@ -91,7 +92,7 @@ test: ## Run the test suite (no Temporal server needed)
 	$(MVNW) -q test
 
 .PHONY: check
-check: ## Run tests and static checks
+check: ## Run the tests and package the jars (mvn verify)
 	$(MVNW) -q verify
 
 ##@ Build

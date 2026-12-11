@@ -12,7 +12,8 @@
 
     <artifactId>booking-api</artifactId>
     <description>
-        Contract shared by the worker and the frontend: workflow interface, payloads and constants.
+        Contract shared by the worker and the frontend: booking and feedback workflow interfaces, payloads and
+        constants.
         Plain Temporal SDK, no Spring, so any Temporal client can depend on it.
     </description>
 

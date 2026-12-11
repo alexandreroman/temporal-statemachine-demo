@@ -9,7 +9,8 @@ import org.slf4j.Marker;
 
 /**
  * Drops the SDK warning "Promise completed with exception and was never accessed" when the ignored exception is a
- * {@link CanceledFailure}: that failure comes from a timer the SDK cancelled on purpose, so nothing went wrong.
+ * {@link CanceledFailure}: in this demo, that failure comes from a timer the SDK cancelled on purpose, so nothing went
+ * wrong.
  *
  * <p>{@code Workflow.await(timeout, ...)} races a durable timer against a condition: the driver assignment deadline in
  * {@code BookingWorkflowImpl}, the reminder and the deadline in {@code FeedbackWorkflowImpl}. When the condition wins
@@ -19,9 +20,10 @@ import org.slf4j.Marker;
  * <a href="https://github.com/temporalio/sdk-java/issues/631">temporalio/sdk-java#631</a>: remove this filter once
  * the SDK reads its own Promise.
  *
- * <p>Only a {@link CanceledFailure} reported by that SDK class is dropped. An unread Promise that failed with any
- * other exception, in the SDK or in our workflow code, still gets reported. A cancellation is always requested by
- * workflow code, so dropping it hides no error.
+ * <p>Only a {@link CanceledFailure} reported by that SDK class is dropped, whatever the cancelled Promise stood for: a
+ * timer, but also an activity or a child workflow. An unread Promise that failed with any other exception, in the SDK
+ * or in our workflow code, still gets reported. A {@link CanceledFailure} only reports a cancellation someone asked
+ * for, workflow code or a client cancelling the workflow, never a fault, so dropping it hides no error.
  *
  * <p>A Logback turbo filter sees each log call before any logger level or appender. It is declared in
  * {@code logback-spring.xml}, which Spring Boot reloads every time it initializes logging, devtools restarts included.

@@ -139,6 +139,21 @@ class FeedbackServiceTest {
                         assertThat(e.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
     }
 
+    // The "no poller" refusal means no worker whichever SDK exception carries it, not only a WorkflowServiceException.
+    @Test
+    void firstLookupRefusedForLackOfPollerAnswersServiceUnavailable() {
+        var noPoller = Status.FAILED_PRECONDITION
+                .withDescription("No poller seen for task queue recently, worker may be down.")
+                .asRuntimeException();
+        when(booking.view()).thenThrow(new WorkflowQueryException(BOOKING_EXECUTION, "BookingWorkflow", noPoller));
+
+        assertThatThrownBy(() -> service.feedback(BOOKING_ID))
+                .isInstanceOfSatisfying(ErrorResponseException.class, e -> {
+                    assertThat(e.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+                    assertThat(e.getBody().getDetail()).isEqualTo(BoundedQueries.WORKER_UNAVAILABLE);
+                });
+    }
+
     @Test
     void firstLookupFailingInTheWorkflowAnswersBadGateway() {
         when(booking.view()).thenThrow(new WorkflowQueryException(
@@ -149,6 +164,18 @@ class FeedbackServiceTest {
                     assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_GATEWAY);
                     assertThat(e.getBody().getDetail()).startsWith("Query failed: ");
                 });
+    }
+
+    // A worker is there but fails the booking's workflow task: the server's refusal is left to the JSON error handler,
+    // which answers it like any other Temporal call (502).
+    @Test
+    void firstLookupRefusedByTheServerIsLeftToTheErrorHandler() {
+        var refusal = new WorkflowServiceException(BOOKING_EXECUTION, "BookingWorkflow", Status.FAILED_PRECONDITION
+                .withDescription("Cannot query workflow due to Workflow Task in failed state.")
+                .asRuntimeException());
+        when(booking.view()).thenThrow(refusal);
+
+        assertThatThrownBy(() -> service.feedback(BOOKING_ID)).isSameAs(refusal);
     }
 
     // Left to the JSON error handler, which answers 404.

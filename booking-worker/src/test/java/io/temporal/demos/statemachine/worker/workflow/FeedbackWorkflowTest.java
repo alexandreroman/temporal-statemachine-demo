@@ -14,6 +14,7 @@ import static io.temporal.demos.statemachine.worker.workflow.BookingTestFixture.
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
@@ -21,17 +22,27 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
+import java.time.Duration;
 import java.time.Instant;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 
+import io.grpc.StatusRuntimeException;
+import io.temporal.api.common.v1.WorkflowExecution;
 import io.temporal.api.enums.v1.EventType;
+import io.temporal.api.enums.v1.UpdateWorkflowExecutionLifecycleStage;
 import io.temporal.api.sdk.v1.WorkflowInteractionDefinition;
 import io.temporal.api.sdk.v1.WorkflowMetadata;
+import io.temporal.api.update.v1.UpdateRef;
+import io.temporal.api.workflowservice.v1.PollWorkflowExecutionUpdateRequest;
+import io.temporal.client.UpdateOptions;
 import io.temporal.client.WorkflowClient;
 import io.temporal.client.WorkflowNotFoundException;
 import io.temporal.client.WorkflowStub;
 import io.temporal.client.WorkflowUpdateException;
+import io.temporal.client.WorkflowUpdateStage;
 import io.temporal.failure.ApplicationFailure;
 import io.temporal.testing.TestWorkflowEnvironment;
 import org.junit.jupiter.api.AfterEach;
@@ -42,6 +53,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import io.temporal.demos.statemachine.api.Bookings;
 import io.temporal.demos.statemachine.api.FeedbackRequest;
+import io.temporal.demos.statemachine.api.FeedbackState;
+import io.temporal.demos.statemachine.api.FeedbackView;
 import io.temporal.demos.statemachine.api.FeedbackWorkflow;
 import io.temporal.demos.statemachine.worker.activity.FeedbackActivities;
 
@@ -153,6 +166,41 @@ class FeedbackWorkflowTest {
         assertThat(view.reminderSent()).isTrue();
     }
 
+    // Updates sent before any worker has picked up the workflow reach it together, in its very first workflow task,
+    // before collect() has run. Each validator then runs once the previous handler has blocked: the first handler
+    // must have recorded its rating by then, or a second rating would pass the validator too.
+    @Test
+    void secondRatingInTheFirstWorkflowTaskIsRejected() throws Exception {
+        // A dedicated environment whose worker starts only once both Updates are admitted by the service.
+        try (var heldEnv = newEnvironment()) {
+            var worker = heldEnv.newWorker(Bookings.TASK_QUEUE);
+            registerWorkflows(worker);
+            worker.registerActivitiesImplementations(mockActivities(), mockFeedbackActivities());
+            var heldClient = heldEnv.getWorkflowClient();
+            var request = newRequest();
+            var feedback = WorkflowStub.fromTyped(startFeedback(heldClient, request));
+
+            // Each call blocks until its Update completes, which needs a worker: send them from other threads.
+            var first = CompletableFuture.supplyAsync(() -> rate(feedback, "first-rating", 4, "Smooth ride"));
+            awaitAdmitted(heldClient, request, "first-rating");
+            var second = CompletableFuture.supplyAsync(() -> rate(feedback, "second-rating", 1, "Changed my mind"));
+            awaitAdmitted(heldClient, request, "second-rating");
+            heldEnv.start();
+
+            assertThat(first.get(10, TimeUnit.SECONDS).stars()).isEqualTo(4);
+            var rejection = assertThrows(ExecutionException.class, () -> second.get(10, TimeUnit.SECONDS));
+            assertThat(rejection.getCause()).isInstanceOf(WorkflowUpdateException.class);
+            assertThat(rejection.getCause().getCause()).isInstanceOfSatisfying(ApplicationFailure.class, failure ->
+                    assertThat(failure.getOriginalMessage()).isEqualTo(FeedbackWorkflow.RIDE_ALREADY_RATED));
+            assertThat(feedback.getResult(FeedbackState.class)).isEqualTo(RATED);
+            var view = feedback.query("view", FeedbackView.class);
+            assertThat(view.stars()).isEqualTo(4);
+            assertThat(view.comment()).isEqualTo("Smooth ride");
+            // Rated before collect() even ran: no reminder.
+            assertThat(view.reminderSent()).isFalse();
+        }
+    }
+
     @Test
     void withoutARatingTheCustomerIsRemindedOnceThenTheFeedbackExpires() {
         var request = newRequest();
@@ -185,6 +233,34 @@ class FeedbackWorkflowTest {
         // run. The client reports it as a workflow not found, not as a rejected Update.
         assertThatThrownBy(() -> feedback.rate(5, "Too late"))
                 .isInstanceOf(WorkflowNotFoundException.class);
+    }
+
+    /** Sends a rate Update with a chosen ID, so the test can follow it on the service, and waits for its result. */
+    private static FeedbackView rate(WorkflowStub feedback, String updateId, int stars, String comment) {
+        var options = UpdateOptions.newBuilder(FeedbackView.class)
+                .setUpdateName("rate")
+                .setUpdateId(updateId)
+                .setWaitForStage(WorkflowUpdateStage.COMPLETED)
+                .build();
+        return feedback.startUpdate(options, stars, comment).getResult();
+    }
+
+    /** Waits until the service knows the Update: admitted, it waits for a worker to pick up the workflow. */
+    private static void awaitAdmitted(WorkflowClient client, FeedbackRequest request, String updateId) {
+        var execution = WorkflowExecution.newBuilder()
+                .setWorkflowId(Bookings.feedbackWorkflowId(request.bookingId()))
+                .build();
+        var poll = PollWorkflowExecutionUpdateRequest.newBuilder()
+                .setNamespace(client.getOptions().getNamespace())
+                .setUpdateRef(UpdateRef.newBuilder().setWorkflowExecution(execution).setUpdateId(updateId))
+                .build();
+        var admitted = UpdateWorkflowExecutionLifecycleStage.UPDATE_WORKFLOW_EXECUTION_LIFECYCLE_STAGE_ADMITTED;
+        var service = client.getWorkflowServiceStubs().blockingStub();
+        await().atMost(Duration.ofSeconds(10))
+                .pollInterval(Duration.ofMillis(20))
+                // NOT_FOUND until the Update reaches the service.
+                .ignoreException(StatusRuntimeException.class)
+                .until(() -> service.pollWorkflowExecutionUpdate(poll).getStage() == admitted);
     }
 
     private static FeedbackRequest newRequest() {

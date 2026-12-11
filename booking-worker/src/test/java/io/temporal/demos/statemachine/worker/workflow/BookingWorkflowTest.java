@@ -25,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
@@ -34,6 +35,8 @@ import static org.mockito.Mockito.verify;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import io.temporal.api.enums.v1.EventType;
 import io.temporal.api.enums.v1.WorkflowExecutionStatus;
@@ -43,12 +46,16 @@ import io.temporal.client.WorkflowNotFoundException;
 import io.temporal.client.WorkflowOptions;
 import io.temporal.client.WorkflowStub;
 import io.temporal.client.WorkflowUpdateException;
+import io.temporal.client.WorkflowUpdateHandle;
+import io.temporal.client.WorkflowUpdateStage;
 import io.temporal.failure.ApplicationFailure;
 import io.temporal.testing.TestWorkflowEnvironment;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import io.temporal.demos.statemachine.api.BookingRequest;
+import io.temporal.demos.statemachine.api.BookingStatus;
 import io.temporal.demos.statemachine.api.BookingWorkflow;
 import io.temporal.demos.statemachine.api.Bookings;
 import io.temporal.demos.statemachine.api.FeedbackRequest;
@@ -383,6 +390,89 @@ class BookingWorkflowTest {
     }
 
     @Test
+    void cancelWhileDriverAssignedRefundsThenCancelsWithSupplier() {
+        var booking = start(client, requestWithPickupIn(env, Duration.ofHours(1)));
+        awaitStatus(booking, CONFIRMED);
+        booking.driverAssigned("driver-7");
+
+        assertThat(booking.cancel("Driver stuck in traffic")).isEqualTo(CANCELLED);
+
+        var compensationOrder = inOrder(activities);
+        compensationOrder.verify(activities).refundPayment(any());
+        compensationOrder.verify(activities).cancelWithSupplier(any());
+        var view = booking.view();
+        assertThat(view.compensations()).containsExactly("refundPayment", "cancelWithSupplier");
+        assertThat(view.failureReason()).isEqualTo("Driver stuck in traffic");
+        assertThat(view.timeline())
+                .extracting(Transition::to)
+                .containsExactly(REQUESTED, CONFIRMED, DRIVER_ASSIGNED, CANCELLING, CANCELLED);
+        assertThat(resultOf(booking)).isEqualTo(CANCELLED);
+    }
+
+    @Test
+    void cancelDuringTheReservationSkipsThePaymentAndOnlyCancelsWithSupplier() throws Exception {
+        var request = requestWithPickupIn(env, Duration.ofHours(1));
+
+        // The reservation succeeds; the cancel Update accepted meanwhile is honoured before the payment step.
+        var cancel = cancelDuringReservation(request, () -> { });
+
+        // The Update returns only once the main method has undone the reservation.
+        assertThat(cancel.getResult()).isEqualTo(CANCELLED);
+        var booking = client.newWorkflowStub(BookingWorkflow.class, Bookings.workflowId(request.bookingId()));
+        assertThat(resultOf(booking)).isEqualTo(CANCELLED);
+        verify(activities, never()).capturePayment(any());
+        verify(activities, never()).refundPayment(any());
+        verify(activities, times(1)).cancelWithSupplier(any());
+        var view = booking.view();
+        assertThat(view.compensations()).containsExactly("cancelWithSupplier");
+        assertThat(view.failureReason()).isEqualTo("Customer changed plans");
+        assertThat(view.timeline())
+                .extracting(Transition::to)
+                .containsExactly(REQUESTED, CANCELLING, CANCELLED);
+    }
+
+    @Test
+    void reservationFailingAfterACancelKeepsTheCancelReason() throws Exception {
+        var request = requestWithPickupIn(env, Duration.ofHours(1));
+
+        var cancel = cancelDuringReservation(request, () -> {
+            throw ApplicationFailure.newNonRetryableFailure("Supplier rejected the reservation", "SupplierRejected");
+        });
+
+        assertThat(cancel.getResult()).isEqualTo(CANCELLED);
+        var booking = client.newWorkflowStub(BookingWorkflow.class, Bookings.workflowId(request.bookingId()));
+        assertThat(resultOf(booking)).isEqualTo(CANCELLED);
+        // Nothing was reserved, so nothing is undone; the booking reports why it was cancelled, not the late failure.
+        verify(activities, never()).capturePayment(any());
+        verify(activities, never()).cancelWithSupplier(any());
+        var view = booking.view();
+        assertThat(view.compensations()).isEmpty();
+        assertThat(view.failureReason()).isEqualTo("Customer changed plans");
+        assertThat(view.timeline())
+                .extracting(Transition::to)
+                .containsExactly(REQUESTED, CANCELLING, CANCELLED);
+    }
+
+    @Test
+    void deadlineAlreadyPastWhenConfirmedCancelsTheBooking() {
+        // Pickup in 30 seconds with a 1-minute assignment lead time: the driver deadline was 30 seconds ago.
+        var request = requestWithPickupIn(env, Duration.ofSeconds(30));
+        var booking = start(client, request);
+
+        assertThat(resultOf(booking)).isEqualTo(CANCELLED);
+
+        var compensationOrder = inOrder(activities);
+        compensationOrder.verify(activities).refundPayment(any());
+        compensationOrder.verify(activities).cancelWithSupplier(any());
+        var view = booking.view();
+        assertThat(view.failureReason()).isEqualTo("No driver assigned before the deadline");
+        assertThat(view.compensations()).containsExactly("refundPayment", "cancelWithSupplier");
+        assertThat(view.timeline())
+                .extracting(Transition::to)
+                .containsExactly(REQUESTED, CONFIRMED, CANCELLING, CANCELLED);
+    }
+
+    @Test
     void noDriverBeforeTheDeadlineCancelsTheBooking() {
         var request = requestWithPickupIn(env, Duration.ofMinutes(10));
         var booking = start(client, request);
@@ -461,6 +551,30 @@ class BookingWorkflowTest {
         assertThat(booking.pickUp()).isEqualTo(PICKED_UP);
         assertThat(booking.dropOff()).isEqualTo(COMPLETED);
         assertThat(resultOf(booking)).isEqualTo(COMPLETED);
+    }
+
+    /**
+     * Starts a booking and sends a cancel Update while {@code reserveWithSupplier} runs: the activity is held until
+     * the Update is accepted, then ends with {@code reservationEnd}, which returns or throws.
+     */
+    private WorkflowUpdateHandle<BookingStatus> cancelDuringReservation(
+            BookingRequest request, Runnable reservationEnd) throws Exception {
+        var reservationStarted = new CountDownLatch(1);
+        var releaseReservation = new CountDownLatch(1);
+        doAnswer(invocation -> {
+            reservationStarted.countDown();
+            releaseReservation.await(10, TimeUnit.SECONDS);
+            reservationEnd.run();
+            return null;
+        }).when(activities).reserveWithSupplier(any());
+        var booking = start(client, request);
+        assertThat(reservationStarted.await(10, TimeUnit.SECONDS)).as("reservation started").isTrue();
+
+        // Returns once the workflow has accepted the Update, without waiting for its result.
+        var cancel = WorkflowStub.fromTyped(booking)
+                .startUpdate("cancel", WorkflowUpdateStage.ACCEPTED, BookingStatus.class, "Customer changed plans");
+        releaseReservation.countDown();
+        return cancel;
     }
 
     private static String searchableStatusOf(BookingWorkflow booking) {
